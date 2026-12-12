@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5F7F9E">
+<title>Chantiers</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f6f7,#151617);--card:light-dark(#ffffff,#1e2022);--ink:light-dark(#2b2e31,#e9ebed);--mute:light-dark(#868c92,#979ca2);--line:light-dark(#e7e9ec,#2c2f32);
+--acc:light-dark(#5f7f9e,#8fadc9);--accbg:light-dark(#eef2f6,#1d252d);--ocre:light-dark(#b98d4f,#d4ad74);--ocrebg:light-dark(#f8f2e9,#2a241b);
+--grn:light-dark(#6f9479,#9dbba6);--grnbg:light-dark(#eef4f0,#1b241e);--red:light-dark(#c27a6a,#dba193);--redbg:light-dark(#f8eeeb,#2a201d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+a{color:inherit}
+
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(16px + env(safe-area-inset-top)) 20px 10px;max-width:680px;margin:0 auto}
+.hrow{display:flex;align-items:center;gap:8px}
+h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.15;flex:1;overflow-wrap:anywhere}
+.back{border:0;background:var(--card);width:40px;height:40px;border-radius:50%;font-size:20px;line-height:1;flex:none;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.sum{margin:6px 0 12px;font-size:14px;color:var(--mute)}
+.sum b{color:var(--acc);font-weight:700}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:0 4px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{border:0;background:none;padding:8px 14px;border-radius:999px;font-weight:600;font-size:14px;color:var(--mute);min-height:40px;white-space:nowrap;transition:background .2s,color .2s}
+.tabs button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+
+main{padding:4px 16px 120px;max-width:680px;margin:0 auto}
+h2{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:22px 6px 8px;display:flex;justify-content:space-between;gap:8px}
+.card{background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04);margin-bottom:10px}
+.empty{padding:32px 16px;text-align:center;color:var(--mute);background:var(--card);border-radius:16px}
+
+/* liste des chantiers */
+.ch{display:block;width:100%;text-align:left;border:0;background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.ch .t{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px}
+.ch .t span{flex:1;overflow-wrap:anywhere}
+.ch .s{font-size:14px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
+.ch .k{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--mute)}
+.ch .k b{color:var(--ink);font-weight:700}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap;flex:none}
+.p-avenir{background:var(--ocrebg);color:var(--ocre)}
+.p-encours{background:var(--accbg);color:var(--acc)}
+.p-fini{background:var(--grnbg);color:var(--grn)}
+
+/* formulaires */
+.f{display:block;margin-bottom:10px}
+.f>span{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:0 2px 4px}
+.f input,.f select,.f textarea,.in{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
+.f textarea{min-height:84px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.withbtn{display:flex;gap:8px}
+.withbtn input{flex:1}
+.seg{display:flex;gap:6px;margin-bottom:12px}
+.seg button{flex:1;min-height:42px;border-radius:12px;border:1px solid var(--line);background:none;font-weight:700;font-size:14px;color:var(--mute)}
+.seg button[aria-pressed=true].avenir{background:var(--ocrebg);border-color:transparent;color:var(--ocre)}
+.seg button[aria-pressed=true].encours{background:var(--accbg);border-color:transparent;color:var(--acc)}
+.seg button[aria-pressed=true].fini{background:var(--grnbg);border-color:transparent;color:var(--grn)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:600;padding:0 16px;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:var(--bg);color:var(--ink)}
+.btn.soft{background:var(--accbg);color:var(--acc)}
+.btn.danger{background:var(--redbg);color:var(--red)}
+.btn.sm{min-height:38px;padding:0 12px;font-size:14px}
+.btn.full{width:100%}
+.x{border:0;background:none;color:var(--mute);font-size:20px;width:38px;height:38px;border-radius:50%;flex:none;line-height:1}
+.x:active{background:var(--line)}
+.msg{font-size:14px;color:var(--red);margin:8px 0 0}
+.msg.ok{color:var(--grn)}
+
+/* pièces */
+.pc .hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.pc .hd input{flex:1;font-weight:700}
+.calc{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--accbg);color:var(--acc);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600}
+.calc b{font-size:16px}
+.tot{list-style:none;margin:0;padding:0}
+.tot li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.tot li:first-child{border-top:0}
+.tot li b{white-space:nowrap}
+.mat{list-style:none;margin:0 0 10px;padding:0}
+.mat li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.mat li:first-child{border-top:0}
+.mat li span{flex:1;overflow-wrap:anywhere}
+.mat li.sent span{color:var(--mute)}
+.tag{font-size:12px;font-weight:700;color:var(--grn);background:var(--grnbg);border-radius:999px;padding:3px 9px;white-space:nowrap}
+
+/* photos */
+.ph{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ph button{border:0;padding:0;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.addph{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--accbg)!important;color:var(--acc);font-weight:700;font-size:13px}
+.addph b{font-size:26px;line-height:1}
+.viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:20;display:flex;flex-direction:column}
+.viewer img{flex:1;min-height:0;object-fit:contain;width:100%}
+.viewer .vb{display:flex;justify-content:space-between;gap:8px;padding:12px 16px calc(14px + env(safe-area-inset-bottom))}
+.viewer .vt{color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 8px;font-weight:600;font-size:14px}
+
+/* heures & argent */
+.big{display:flex;gap:10px;margin-bottom:10px}
+.big .card{flex:1;margin:0;text-align:center;padding:12px 8px}
+.big .card b{display:block;font-size:22px;letter-spacing:-.01em}
+.big .card span{font-size:12px;color:var(--mute);font-weight:600}
+.big .card.warn b{color:var(--red)}
+.big .card.okk b{color:var(--grn)}
+.lines{list-style:none;margin:0;padding:0}
+.lines li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.lines li:first-child{border-top:0}
+.lines .d{font-size:14px;color:var(--mute);white-space:nowrap;width:88px;flex:none}
+.lines .n{flex:1;font-size:15px;overflow-wrap:anywhere}
+.lines .v{font-weight:700;white-space:nowrap}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin:4px 0 2px}
+.bar i{display:block;height:100%;background:var(--grn);border-radius:99px}
+
+.fab{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 35%);padding:20px 16px calc(14px + env(safe-area-inset-bottom));z-index:4}
+.fab .in2{max-width:648px;margin:0 auto}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;display:none;z-index:30;max-width:92vw;font-size:14px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="hrow"><button class="back" id="back" hidden aria-label="Retour">‹</button><h1 id="title">Chantiers</h1></div>
+  <p class="sum" id="sum">Chargement…</p>
+  <div class="tabs" id="tabs" role="group" aria-label="Affichage"></div>
+</header>
+
+<main>
+  <section class="card" id="login" hidden>
+    <h3 style="margin:0 0 4px">Connexion</h3>
+    <p style="margin:0 0 12px;color:var(--mute);font-size:14px">Utilise le même compte que tes applis Budget et Camion.</p>
+    <form id="loginF">
+      <label class="f"><input id="lEmail" type="email" autocomplete="email" placeholder="E-mail" required></label>
+      <label class="f"><input id="lPass" type="password" autocomplete="current-password" placeholder="Mot de passe" required></label>
+      <button class="btn" id="lBtn">Se connecter</button>
+      <p class="msg" id="lMsg"></p>
+    </form>
+  </section>
+  <div id="view"></div>
+</main>
+
+<div class="fab" id="fab" hidden><div class="in2"><button class="btn full" id="newCh">+ Nouveau chantier</button></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="file" accept="image/*" multiple hidden>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CFG=window.BUDGET_CONFIG||{};
+const COLL='chantiers',LS_KEY='chantiers-v1',SESS_KEY='mon-budget-session',BUCKET='chantiers-photos';
+const ETATS={avenir:'À venir',encours:'En cours',fini:'Terminé'};
+const TAGS={avant:'Avant',pendant:'Pendant',apres:'Après'};
+const uid=p=>(p||'')+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>new Date().toISOString().slice(0,10);
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+const eur=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:n%1?2:0}).format(n||0);
+const nf=(n,d=1)=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:d}).format(n||0);
+const hfmt=n=>nf(n,2)+' h';
+const dfmt=s=>{if(!s)return '';const d=new Date(s+'T12:00:00');return isNaN(d)?s:d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
+const dlong=s=>{if(!s)return '';const d=new Date(s+'T12:00:00');return isNaN(d)?s:d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})};
+
+let store={docs:{},pending:{},pulledOnce:false};
+let session=null,busy=false,timer=null,listTab='encours',toastT=null;
+
+/* ---------- stockage local ---------- */
+function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS_KEY)||'null');if(o){store.docs=o.docs||{};store.pending=o.pending||{};store.pulledOnce=!!o.pulledOnce}}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS_KEY,JSON.stringify(store))}catch(e){}}
+function loadSession(){try{session=JSON.parse(localStorage.getItem(SESS_KEY)||'null')}catch(e){session=null}}
+function saveSession(x){session=x;try{x?localStorage.setItem(SESS_KEY,JSON.stringify(x)):localStorage.removeItem(SESS_KEY)}catch(e){}}
+const now=()=>new Date().toISOString();
+const get=id=>{const d=store.docs[id];return d&&!d.deleted&&d.data?d.data:null};
+function all(){return Object.entries(store.docs).filter(([,d])=>d&&!d.deleted&&d.data).map(([id,d])=>({id,...d.data}))}
+function put(id,data,silent){store.docs[id]={data,updated:now(),deleted:false};store.pending[id]=1;lsSave();if(!silent)render();else refreshCalc();schedule()}
+function del(id){store.docs[id]={data:null,updated:now(),deleted:true};store.pending[id]=1;lsSave();schedule()}
+function patch(id,fn,silent){const d=get(id);if(!d)return;const c=JSON.parse(JSON.stringify(d));fn(c);put(id,c,silent)}
+
+/* ---------- Supabase (même compte et même table que Budget) ---------- */
+const cfgOk=()=>!!(CFG.url&&CFG.anonKey);
+function sessFrom(j){return {access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Math.floor(Date.now()/1000)+(j.expires_in||3600),user:{id:j.user&&j.user.id,email:j.user&&j.user.email}}}
+async function authCall(path,body){
+  const r=await fetch(CFG.url+'/auth/v1/'+path,{method:'POST',headers:{apikey:CFG.anonKey,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let j;try{j=await r.json()}catch(e){throw new Error('Réponse inattendue du serveur')}
+  if(!r.ok)throw new Error(j.msg||j.error_description||j.message||j.error||'Erreur');return j;
+}
+async function fresh(){
+  if(!session)throw new Error('session');
+  if(session.expires_at-60>Date.now()/1000)return;
+  saveSession(sessFrom(await authCall('token?grant_type=refresh_token',{refresh_token:session.refresh_token})));
+}
+async function raw(url,opt){
+  await fresh();
+  const go=()=>fetch(url,{...opt,headers:{apikey:CFG.anonKey,Authorization:'Bearer '+session.access_token,...(opt&&opt.headers||{})}});
+  let r=await go();
+  if(r.status===401){saveSession(sessFrom(await authCall('token?grant_type=refresh_token',{refresh_token:session.refresh_token})));r=await go()}
+  if(!r.ok)throw new Error('Serveur '+r.status+' : '+(await r.text()).slice(0,140));
+  return r;
+}
+const api=(path,method,body,extra)=>raw(CFG.url+'/rest/v1/'+path,{method:method||'GET',headers:{'Content-Type':'application/json',...(extra||{})},body:body?JSON.stringify(body):undefined});
+const ts=x=>{const t=Date.parse(x);return isNaN(t)?0:t};
+async function pull(){
+  const rows=await (await api('budget_docs?coll=eq.'+COLL+'&select=id,data,updated_at,deleted&limit=2000')).json();
+  const remote={};let changed=false;
+  for(const row of rows){
+    remote[row.id]=row;
+    if(store.pending[row.id])continue;
+    const cur=store.docs[row.id];
+    if(!cur||ts(row.updated_at)>ts(cur.updated)){store.docs[row.id]={data:row.deleted?null:row.data,updated:row.updated_at,deleted:!!row.deleted};changed=true}
+  }
+  for(const id of Object.keys(store.docs)){if(!store.pending[id]&&!remote[id])store.pending[id]=1}
+  store.pulledOnce=true;lsSave();return changed;
+}
+async function push(){
+  const ids=Object.keys(store.pending);if(!ids.length)return;
+  const u=session.user.id,sent={};
+  const rows=ids.map(id=>{const d=store.docs[id];sent[id]=d.updated;return {user_id:u,coll:COLL,id,data:d.data||{},updated_at:d.updated,deleted:!!d.deleted}});
+  await api('budget_docs?on_conflict=user_id,coll,id','POST',rows,{Prefer:'resolution=merge-duplicates,return=minimal'});
+  ids.forEach(id=>{if(store.docs[id]&&store.docs[id].updated===sent[id])delete store.pending[id]});
+  lsSave();
+}
+let syncErr='';
+async function syncNow(){
+  if(!cfgOk()||!session||busy)return;
+  if(navigator.onLine===false){syncErr='Hors connexion : tes changements partiront plus tard.';renderHead();return}
+  busy=true;let changed=false,first=!store.pulledOnce;
+  try{changed=await pull();await push();syncErr=''}
+  catch(e){let m=e&&e.message||'Erreur';if(m==='session'||/refresh|token/i.test(m)){saveSession(null);m=''}syncErr=m}
+  busy=false;
+  const typing=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#view')&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if(changed||first||!session){if(!typing)render();else renderHead()}else renderHead();
+  if(session&&!syncErr&&Object.keys(store.pending).length)schedule();
+}
+function schedule(){if(!session)return;clearTimeout(timer);timer=setTimeout(syncNow,900)}
+
+/* ---------- calculs ---------- */
+const litres=p=>{const r=num(p.rendement)||10;return num(p.m2)*(num(p.couches)||1)/r};
+const totH=c=>(c.heures||[]).reduce((s,h)=>s+num(h.h),0);
+const totPay=c=>(c.paiements||[]).reduce((s,p)=>s+num(p.montant),0);
+const reste=c=>Math.max(0,num(c.devis)-totPay(c));
+const totM2=c=>(c.pieces||[]).reduce((s,p)=>s+num(p.m2),0);
+function peintures(c){
+  const m={};
+  (c.pieces||[]).forEach(p=>{const k=((p.produit||'Peinture')+(p.teinte?' · '+p.teinte:'')).trim();m[k]=(m[k]||0)+litres(p)});
+  return Object.entries(m).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+}
+
+/* ---------- navigation ---------- */
+function route(){const h=new URLSearchParams(location.hash.slice(1));return {id:h.get('c'),tab:h.get('t')||'fiche'}}
+function go(id,tab){location.hash=id?('c='+encodeURIComponent(id)+(tab?'&t='+tab:'')):''}
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+$('back').onclick=()=>go(null);
+
+/* ---------- affichage ---------- */
+function flash(m){$('toast').textContent=m;$('toast').style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>$('toast').style.display='none',3500)}
+function renderHead(){
+  const r=route(),c=r.id&&get(r.id),logged=!!session;
+  $('login').hidden=logged||!cfgOk();
+  $('back').hidden=!c;
+  $('fab').hidden=!logged||!!c;
+  if(!cfgOk()){$('sum').textContent='Réglages Supabase manquants dans config.js.';return}
+  if(!logged){$('title').textContent='Chantiers';$('sum').textContent='Connecte-toi pour voir tes chantiers.';$('tabs').innerHTML='';return}
+  if(c){
+    $('title').textContent=c.nom||'Chantier sans nom';
+    const bits=[c.client,c.debut&&('du '+dfmt(c.debut)+(c.fin?' au '+dfmt(c.fin):''))].filter(Boolean);
+    $('sum').innerHTML=`<span class="pill p-${esc(c.etat||'avenir')}">${ETATS[c.etat||'avenir']}</span> ${esc(bits.join(' · '))}${syncErr?' · '+esc(syncErr):''}`;
+    const T=[['fiche','Fiche'],['pieces','Pièces'],['photos','Photos'],['heures','Heures'],['argent','Argent']];
+    $('tabs').innerHTML=T.map(([k,l])=>`<button data-t="${k}" aria-pressed="${r.tab===k}">${l}</button>`).join('');
+  }else{
+    $('title').textContent='Chantiers';
+    const L=all(),enc=L.filter(x=>x.etat==='encours').length,av=L.filter(x=>(x.etat||'avenir')==='avenir').length,du=L.reduce((s,x)=>s+reste(x),0);
+    $('sum').innerHTML=!store.pulledOnce&&!L.length?(syncErr||'Chargement…'):(L.length?`<b>${enc} en cours</b> · ${av} à venir${du>0?' · '+eur(du)+' à encaisser':''}`:'Aucun chantier pour l’instant')+(syncErr?' · '+esc(syncErr):'');
+    const T=[['encours','En cours'],['avenir','À venir'],['fini','Terminés'],['tous','Tous']];
+    $('tabs').innerHTML=T.map(([k,l])=>{const n=k==='tous'?L.length:L.filter(x=>(x.etat||'avenir')===k).length;return `<button data-l="${k}" aria-pressed="${listTab===k}">${l}${n?' ('+n+')':''}</button>`}).join('');
+  }
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l){listTab=b.dataset.l;render()}else if(b.dataset.t){go(route().id,b.dataset.t)}});
+
+function render(){
+  renderHead();
+  if(!session||!cfgOk()){$('view').innerHTML='';return}
+  const r=route(),c=r.id&&get(r.id);
+  if(r.id&&!c&&store.pulledOnce){go(null);return}
+  if(!c){$('view').innerHTML=listView();return}
+  const v={fiche:ficheView,pieces:piecesView,photos:photosView,heures:heuresView,argent:argentView}[r.tab]||ficheView;
+  $('view').innerHTML=v(c,r.id);
+  if(r.tab==='photos')loadThumbs(c);
+}
+
+function listView(){
+  let L=all();
+  if(listTab!=='tous')L=L.filter(x=>(x.etat||'avenir')===listTab);
+  const order={encours:0,avenir:1,fini:2};
+  L.sort((a,b)=>(order[a.etat||'avenir']-order[b.etat||'avenir'])||(listTab==='fini'?String(b.fin||b.debut||'').localeCompare(String(a.fin||a.debut||'')):String(a.debut||'9').localeCompare(String(b.debut||'9'))));
+  if(!L.length)return `<div class="empty">${listTab==='tous'?'Aucun chantier. Appuie sur « Nouveau chantier » pour commencer.':'Aucun chantier ici.'}</div>`+acct();
+  return L.map(c=>{
+    const h=totH(c),rs=reste(c);
+    const k=[c.debut?`<span>${esc(dfmt(c.debut))}${c.fin?' → '+esc(dfmt(c.fin)):''}</span>`:'',
+      h?`<span><b>${hfmt(h)}</b></span>`:'',
+      num(c.devis)?`<span>${rs>0?`Reste <b>${eur(rs)}</b>`:'<b>Payé</b>'}</span>`:'',
+      (c.photos||[]).length?`<span>${c.photos.length} photo${c.photos.length>1?'s':''}</span>`:''].filter(Boolean).join('');
+    return `<button class="ch" data-open="${esc(c.id)}"><div class="t"><span>${esc(c.nom||'Chantier sans nom')}</span><i class="pill p-${esc(c.etat||'avenir')}" style="font-style:normal">${ETATS[c.etat||'avenir']}</i></div>
+      <div class="s">${esc([c.client,c.adresse].filter(Boolean).join(' · ')||'—')}</div>${k?`<div class="k">${k}</div>`:''}</button>`;
+  }).join('')+acct();
+}
+const acct=()=>`<p style="text-align:center;margin:26px 0 0;font-size:13px;color:var(--mute)">${esc(session.user.email||'')} · <button id="logout" style="border:0;background:none;color:var(--acc);font-weight:600;padding:8px 4px;font-size:13px">Se déconnecter</button></p>`;
+
+const fld=(label,f,val,type,extra)=>`<label class="f"><span>${label}</span><input data-f="${f}" type="${type||'text'}" value="${esc(val)}" ${extra||''}></label>`;
+function ficheView(c,id){
+  const maps=c.adresse?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(c.adresse):'';
+  return `<h2>État</h2><div class="seg" id="etat">${Object.entries(ETATS).map(([k,l])=>`<button class="${k}" data-etat="${k}" aria-pressed="${(c.etat||'avenir')===k}">${l}</button>`).join('')}</div>
+  <div class="card">
+    ${fld('Nom du chantier','nom',c.nom,'text','placeholder="ex. Salon Martin"')}
+    ${fld('Client','client',c.client,'text','autocomplete="off"')}
+    <label class="f"><span>Téléphone</span><div class="withbtn"><input data-f="tel" type="tel" value="${esc(c.tel)}" inputmode="tel">${c.tel?`<a class="btn soft" href="tel:${esc(String(c.tel).replace(/\s/g,''))}">Appeler</a>`:''}</div></label>
+    <label class="f"><span>Adresse</span><div class="withbtn"><input data-f="adresse" value="${esc(c.adresse)}">${maps?`<a class="btn soft" href="${esc(maps)}" target="_blank" rel="noopener">Y aller</a>`:''}</div></label>
+    <div class="two">${fld('Début','debut',c.debut,'date')}${fld('Fin','fin',c.fin,'date')}</div>
+    <label class="f" style="margin:0"><span>Notes</span><textarea data-f="notes" placeholder="Accès, code, clés, remarques du client…">${esc(c.notes)}</textarea></label>
+  </div>
+  <div class="row" style="margin-top:4px">
+    <button class="btn soft" id="agenda" ${c.debut?'':'disabled'}>Ajouter à l’agenda Google</button>
+  </div>
+  ${c.debut?'':'<p class="msg" style="color:var(--mute)">Mets une date de début pour l’ajouter à l’agenda.</p>'}
+  <div class="row" style="margin-top:28px"><button class="btn danger" id="delCh">Supprimer le chantier</button></div>`;
+}
+
+function piecesView(c){
+  const P=c.pieces||[],tot=peintures(c),M=c.materiel||[];
+  const pieces=P.map(p=>`<div class="card pc" data-p="${esc(p.id)}">
+    <div class="hd"><input class="in" data-f="pieces.${esc(p.id)}.nom" value="${esc(p.nom)}" placeholder="Pièce (ex. Salon – murs)" aria-label="Nom de la pièce"><button class="x" data-delp="${esc(p.id)}" aria-label="Supprimer la pièce">×</button></div>
+    <div class="two">${fld('Surface (m²)','pieces.'+p.id+'.m2',p.m2,'text','inputmode="decimal" placeholder="0"')}${fld('Couches','pieces.'+p.id+'.couches',p.couches??2,'text','inputmode="numeric"')}</div>
+    <div class="two">${fld('Peinture','pieces.'+p.id+'.produit',p.produit,'text','placeholder="ex. Halomat"')}${fld('Teinte / réf.','pieces.'+p.id+'.teinte',p.teinte,'text','placeholder="ex. Blanc RAL 9010"')}</div>
+    ${fld('Rendement (m² par litre)','pieces.'+p.id+'.rendement',p.rendement??10,'text','inputmode="decimal"')}
+    <div class="calc"><span>Peinture à prévoir</span><b data-calc="l:${esc(p.id)}">${nf(litres(p))} L</b></div>
+  </div>`).join('');
+  return `<h2><span>Pièces</span><span data-calc="m2">${P.length?nf(totM2(c))+' m²':''}</span></h2>
+  ${pieces||'<div class="empty" style="margin-bottom:10px">Ajoute les pièces avec leurs surfaces et leurs peintures.</div>'}
+  <button class="btn soft full" id="addP">+ Ajouter une pièce</button>
+  <h2>Total peinture</h2>
+  <div class="card"><ul class="tot" data-calc="tot">${totHtml(tot)}</ul></div>
+  <h2><span>Matériel à prévoir</span><span>${M.length||''}</span></h2>
+  <div class="card">
+    ${M.length?`<ul class="mat">${M.map(m=>`<li class="${m.sent?'sent':''}"><span>${esc(m.nom)}</span>${m.sent?'<i class="tag" style="font-style:normal">Dans le camion</i>':''}<button class="x" data-delm="${esc(m.id)}" aria-label="Retirer ${esc(m.nom)}">×</button></li>`).join('')}</ul>`:''}
+    <form id="addM" class="withbtn"><input class="in" id="mNom" placeholder="ex. Bande cache, enduit, bâche…" autocomplete="off" aria-label="Matériel à prévoir"><button class="btn">Ajouter</button></form>
+    ${M.some(m=>!m.sent)?`<button class="btn full" id="toCamion" style="margin-top:10px">Envoyer au camion (${M.filter(m=>!m.sent).length})</button><p style="margin:6px 2px 0;font-size:13px;color:var(--mute)">Ce qui manque passe dans « À racheter » de ton appli Camion.</p>`:''}
+  </div>`;
+}
+const totHtml=tot=>tot.length?tot.map(([k,v])=>`<li><span>${esc(k)}</span><b>${nf(v)} L</b></li>`).join(''):'<li><span style="color:var(--mute)">Remplis les surfaces pour voir les litres.</span></li>';
+function refreshCalc(){
+  const r=route(),c=r.id&&get(r.id);if(!c)return;
+  document.querySelectorAll('[data-calc]').forEach(el=>{
+    const k=el.dataset.calc;
+    if(k.startsWith('l:')){const p=(c.pieces||[]).find(x=>x.id===k.slice(2));if(p)el.textContent=nf(litres(p))+' L'}
+    else if(k==='m2')el.textContent=(c.pieces||[]).length?nf(totM2(c))+' m²':'';
+    else if(k==='tot')el.innerHTML=totHtml(peintures(c));
+    else if(k==='argent')el.innerHTML=argentNums(c);
+  });
+  renderHead();
+}
+
+function photosView(c){
+  const P=c.photos||[];
+  return Object.entries(TAGS).map(([k,l])=>{
+    const L=P.filter(p=>(p.tag||'pendant')===k);
+    return `<h2><span>${l}</span><span>${L.length||''}</span></h2><div class="ph">
+      ${L.map(p=>`<button data-ph="${esc(p.id)}" aria-label="Voir la photo"><img data-src="${esc(p.path)}" alt=""></button>`).join('')}
+      <button class="addph" data-addph="${k}"><b>+</b>Photo</button></div>`;
+  }).join('')+`<p style="font-size:13px;color:var(--mute);margin:14px 4px 0">Les photos sont réduites avant l’envoi et rangées dans ton compte (privé).</p>`;
+}
+
+function heuresView(c){
+  const H=[...(c.heures||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const t=totH(c),days=new Set(H.map(h=>h.date)).size;
+  return `<div class="big"><div class="card"><b>${hfmt(t)}</b><span>au total</span></div><div class="card"><b>${days}</b><span>jour${days>1?'s':''}</span></div>${num(c.devis)&&t?`<div class="card"><b>${eur(num(c.devis)/t)}</b><span>par heure</span></div>`:''}</div>
+  <div class="card"><form id="addH">
+    <div class="two"><label class="f"><span>Jour</span><input id="hD" type="date" value="${today()}" required></label><label class="f"><span>Heures</span><input id="hH" inputmode="decimal" placeholder="ex. 7,5" required></label></div>
+    <label class="f"><span>Ce qui a été fait (facultatif)</span><input id="hN" placeholder="ex. Enduit + ponçage salon" autocomplete="off"></label>
+    <button class="btn full">Ajouter les heures</button></form></div>
+  ${H.length?`<h2>Détail</h2><div class="card"><ul class="lines">${H.map(h=>`<li><span class="d">${esc(dlong(h.date))}</span><span class="n">${esc(h.note||'')}</span><span class="v">${hfmt(num(h.h))}</span><button class="x" data-delh="${esc(h.id)}" aria-label="Supprimer">×</button></li>`).join('')}</ul></div>`:''}`;
+}
+
+function argentNums(c){
+  const d=num(c.devis),p=totPay(c),rs=reste(c),pct=d?Math.min(100,p/d*100):0;
+  return `<div class="big"><div class="card"><b>${eur(d)}</b><span>devis</span></div><div class="card okk"><b>${eur(p)}</b><span>reçu</span></div><div class="card ${rs>0?'warn':'okk'}"><b>${eur(rs)}</b><span>reste</span></div></div>
+  ${d?`<div class="bar"><i style="width:${pct}%"></i></div><p style="margin:0 2px 4px;font-size:13px;color:var(--mute)">${nf(pct,0)} % payé${totH(c)?' · '+eur(d/totH(c))+' par heure travaillée':''}</p>`:''}`;
+}
+function argentView(c){
+  const P=[...(c.paiements||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  return `<div data-calc="argent">${argentNums(c)}</div>
+  <div class="card" style="margin-top:10px">
+    ${fld('Montant du devis (€)','devis',c.devis,'text','inputmode="decimal" placeholder="0"')}
+    ${fld('N° ou référence du devis','devisRef',c.devisRef,'text','placeholder="facultatif"')}
+  </div>
+  <h2>Ajouter un paiement</h2>
+  <div class="card"><form id="addPay">
+    <div class="two"><label class="f"><span>Date</span><input id="pD" type="date" value="${today()}" required></label><label class="f"><span>Montant (€)</span><input id="pM" inputmode="decimal" placeholder="0" required></label></div>
+    <label class="f"><span>Type</span><select id="pT"><option>Acompte</option><option>Solde</option><option>Paiement</option></select></label>
+    <button class="btn full">Enregistrer le paiement</button></form></div>
+  ${P.length?`<h2>Paiements reçus</h2><div class="card"><ul class="lines">${P.map(p=>`<li><span class="d">${esc(dlong(p.date))}</span><span class="n">${esc(p.type||'')}</span><span class="v">${eur(num(p.montant))}</span><button class="x" data-delpay="${esc(p.id)}" aria-label="Supprimer">×</button></li>`).join('')}</ul></div>`:''}`;
+}
+
+/* ---------- actions ---------- */
+$('newCh').onclick=()=>{
+  const id=uid('ch');
+  put(id,{nom:'',client:'',tel:'',adresse:'',debut:'',fin:'',etat:listTab==='encours'?'encours':'avenir',notes:'',devis:'',pieces:[],materiel:[],heures:[],paiements:[],photos:[],created:now()},true);
+  go(id,'fiche');setTimeout(()=>{const el=document.querySelector('[data-f="nom"]');if(el)el.focus()},60);
+};
+$('view').addEventListener('click',async e=>{
+  const open=e.target.closest('[data-open]');if(open){go(open.dataset.open);return}
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='logout'){saveSession(null);render();return}
+  const id=route().id,d=b.dataset;
+  if(d.etat){patch(id,c=>{c.etat=d.etat});return}
+  if(b.id==='agenda'){agenda(get(id));return}
+  if(b.id==='delCh'){
+    const c=get(id);if(!confirm(`Supprimer « ${c.nom||'ce chantier'} » et ses photos ?`))return;
+    (c.photos||[]).forEach(p=>raw(CFG.url+'/storage/v1/object/'+BUCKET+'/'+p.path,{method:'DELETE'}).catch(()=>{}));
+    del(id);go(null);flash('Chantier supprimé');return}
+  if(b.id==='addP'){patch(id,c=>{(c.pieces=c.pieces||[]).push({id:uid('p'),nom:'',m2:'',couches:2,produit:'',teinte:'',rendement:10})});setTimeout(()=>{const l=[...document.querySelectorAll('.pc .hd input')].pop();if(l)l.focus()},40);return}
+  if(d.delp){patch(id,c=>{c.pieces=c.pieces.filter(p=>p.id!==d.delp)});return}
+  if(d.delm){patch(id,c=>{c.materiel=c.materiel.filter(m=>m.id!==d.delm)});return}
+  if(d.delh){patch(id,c=>{c.heures=c.heures.filter(h=>h.id!==d.delh)});return}
+  if(d.delpay){patch(id,c=>{c.paiements=c.paiements.filter(p=>p.id!==d.delpay)});return}
+  if(b.id==='toCamion'){toCamion(id,b);return}
+  if(d.addph){addTag=d.addph;$('file').click();return}
+  if(d.ph){viewer(id,d.ph);return}
+});
+let saveT=null;
+function fieldSave(el){
+  const id=route().id,f=el.dataset.f;if(!id||!f)return;
+  const v=el.value;
+  patch(id,c=>{const parts=f.split('.');if(parts.length===1)c[f]=v;else{const p=(c[parts[0]]||[]).find(x=>x.id===parts[1]);if(p)p[parts[2]]=v}},true);
+}
+$('view').addEventListener('input',e=>{if(e.target.dataset.f){const el=e.target;clearTimeout(saveT);saveT=setTimeout(()=>fieldSave(el),350)}});
+$('view').addEventListener('change',e=>{if(e.target.dataset.f){clearTimeout(saveT);fieldSave(e.target);if(['tel','adresse','debut'].includes(e.target.dataset.f))setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}});
+$('view').addEventListener('submit',e=>{
+  e.preventDefault();const id=route().id,f=e.target;
+  if(f.id==='addM'){const n=$('mNom').value.trim();if(!n)return;patch(id,c=>{(c.materiel=c.materiel||[]).push({id:uid('m'),nom:n,sent:false})});setTimeout(()=>$('mNom')&&$('mNom').focus(),30)}
+  else if(f.id==='addH'){const h=num($('hH').value);if(!h)return;patch(id,c=>{(c.heures=c.heures||[]).push({id:uid('h'),date:$('hD').value||today(),h,note:$('hN').value.trim()});if(c.etat==='avenir')c.etat='encours'});flash(hfmt(h)+' ajoutées')}
+  else if(f.id==='addPay'){const m=num($('pM').value);if(!m)return;patch(id,c=>{(c.paiements=c.paiements||[]).push({id:uid('pay'),date:$('pD').value||today(),montant:m,type:$('pT').value})});flash(eur(m)+' enregistré')}
+});
+
+/* ---------- agenda Google ---------- */
+function agenda(c){
+  const ymd=s=>s.replace(/-/g,'');
+  const endD=new Date((c.fin||c.debut)+'T12:00:00');endD.setDate(endD.getDate()+1);
+  const end=endD.toISOString().slice(0,10);
+  const details=[c.client&&('Client : '+c.client),c.tel&&('Tél. : '+c.tel),c.notes].filter(Boolean).join('\n');
+  const u='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Chantier – '+(c.nom||c.client||''))+'&dates='+ymd(c.debut)+'/'+ymd(end)+'&details='+encodeURIComponent(details)+'&location='+encodeURIComponent(c.adresse||'');
+  window.open(u,'_blank','noopener');
+}
+
+/* ---------- lien avec l'appli Camion ---------- */
+async function toCamion(id,btn){
+  const c=get(id),todo=(c.materiel||[]).filter(m=>!m.sent);if(!todo.length)return;
+  if(navigator.onLine===false){flash('Pas de connexion : réessaie plus tard.');return}
+  btn.disabled=true;
+  try{
+    const rows=await (await api('budget_docs?coll=eq.camion&select=id,data,deleted&limit=2000')).json();
+    const live=rows.filter(r=>!r.deleted&&r.data&&r.data.name);
+    const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+    let order=Math.max(0,...live.map(r=>r.data.order||0));
+    const out=[],deja=[],stamp=now();
+    for(const m of todo){
+      const ex=live.find(r=>norm(r.data.name)===norm(m.nom));
+      if(ex){
+        const isOutil=ex.data.cat==='outil';
+        if(isOutil?ex.data.have:(ex.data.qty>0)){deja.push(m.nom);continue}
+        continue; // déjà dans « À racheter »
+      }
+      out.push({user_id:session.user.id,coll:'camion',id:uid('i'),data:{name:m.nom,cat:'conso',qty:0,order:++order},updated_at:stamp,deleted:false});
+    }
+    if(out.length)await api('budget_docs?on_conflict=user_id,coll,id','POST',out,{Prefer:'resolution=merge-duplicates,return=minimal'});
+    patch(id,x=>{x.materiel.forEach(m=>{if(todo.some(t=>t.id===m.id))m.sent=true})});
+    flash(out.length?`${out.length} article${out.length>1?'s':''} ajouté${out.length>1?'s':''} à racheter dans Camion`+(deja.length?` · déjà dans le camion : ${deja.join(', ')}`:''):(deja.length?`Déjà dans le camion : ${deja.join(', ')}`:'Déjà dans « À racheter » de Camion'));
+  }catch(err){flash('Envoi impossible : '+niceErr(err.message))}
+  btn.disabled=false;
+}
+
+/* ---------- photos ---------- */
+let addTag='pendant';const thumbs={};
+async function shrink(file){
+  let src;try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){src=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(file)})}
+  const w=src.width,h=src.height,s=Math.min(1,1600/Math.max(w,h));
+  const cv=document.createElement('canvas');cv.width=Math.round(w*s);cv.height=Math.round(h*s);
+  cv.getContext('2d').drawImage(src,0,0,cv.width,cv.height);
+  return await new Promise(ok=>cv.toBlob(ok,'image/jpeg',.82));
+}
+$('file').addEventListener('change',async()=>{
+  const files=[...$('file').files];$('file').value='';const id=route().id;if(!files.length||!id)return;
+  if(navigator.onLine===false){flash('Pas de connexion : les photos ne peuvent pas partir.');return}
+  let okN=0;flash('Envoi des photos…');
+  for(const f of files){
+    try{
+      const blob=await shrink(f),pid=uid('ph'),path=session.user.id+'/'+id+'/'+pid+'.jpg';
+      await raw(CFG.url+'/storage/v1/object/'+BUCKET+'/'+path,{method:'POST',headers:{'Content-Type':'image/jpeg','x-upsert':'true'},body:blob});
+      thumbs[path]=URL.createObjectURL(blob);
+      patch(id,c=>{(c.photos=c.photos||[]).push({id:pid,path,tag:addTag,date:today()})});okN++;
+    }catch(err){flash('Photo non envoyée : '+niceErr(err.message))}
+  }
+  if(okN)flash(okN+' photo'+(okN>1?'s':'')+' ajoutée'+(okN>1?'s':''));
+});
+async function photoUrl(path){
+  if(thumbs[path])return thumbs[path];
+  const r=await raw(CFG.url+'/storage/v1/object/authenticated/'+BUCKET+'/'+path,{});
+  return thumbs[path]=URL.createObjectURL(await r.blob());
+}
+function loadThumbs(){document.querySelectorAll('img[data-src]').forEach(async img=>{try{img.src=await photoUrl(img.dataset.src)}catch(e){}})}
+function viewer(id,pid){
+  const c=get(id),p=(c.photos||[]).find(x=>x.id===pid);if(!p)return;
+  const v=document.createElement('div');v.className='viewer';v.setAttribute('role','dialog');v.setAttribute('aria-label','Photo');
+  v.innerHTML=`<div class="vt">${TAGS[p.tag||'pendant']} · ${esc(dlong(p.date))}</div><img alt=""><div class="vb">
+    <select class="btn ghost sm" id="vTag" aria-label="Classer">${Object.entries(TAGS).map(([k,l])=>`<option value="${k}" ${k===(p.tag||'pendant')?'selected':''}>${l}</option>`).join('')}</select>
+    <button class="btn danger sm" id="vDel">Supprimer</button><button class="btn sm" id="vClose">Fermer</button></div>`;
+  document.body.appendChild(v);
+  photoUrl(p.path).then(u=>v.querySelector('img').src=u).catch(()=>{});
+  const close=()=>{v.remove();document.removeEventListener('keydown',kd)};const kd=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',kd);
+  v.querySelector('#vClose').onclick=close;v.querySelector('#vClose').focus();
+  v.querySelector('#vTag').onchange=e=>{patch(id,x=>{const q=x.photos.find(y=>y.id===pid);if(q)q.tag=e.target.value})};
+  v.querySelector('#vDel').onclick=async()=>{
+    if(!confirm('Supprimer cette photo ?'))return;
+    raw(CFG.url+'/storage/v1/object/'+BUCKET+'/'+p.path,{method:'DELETE'}).catch(()=>{});
+    patch(id,x=>{x.photos=x.photos.filter(y=>y.id!==pid)});close();flash('Photo supprimée');
+  };
+}
+
+/* ---------- connexion ---------- */
+function niceErr(m){
+  if(/invalid login/i.test(m))return 'E-mail ou mot de passe incorrect.';
+  if(/failed to fetch|network/i.test(m))return 'Pas de connexion à Internet.';
+  return m;
+}
+$('loginF').addEventListener('submit',async e=>{
+  e.preventDefault();$('lMsg').textContent='';$('lBtn').disabled=true;
+  try{saveSession(sessFrom(await authCall('token?grant_type=password',{email:$('lEmail').value.trim(),password:$('lPass').value})));render();await syncNow()}
+  catch(err){$('lMsg').textContent=niceErr(err.message)}
+  $('lBtn').disabled=false;
+});
+
+/* ---------- démarrage ---------- */
+lsLoad();loadSession();render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(session)syncNow();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+window.addEventListener('online',syncNow);
+setInterval(()=>{if(!document.hidden)syncNow()},60000);
+window.__chantiers={store,render,get,put};
+}
+</script>
+</body>
+</html>
