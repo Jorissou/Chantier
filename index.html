@@ -278,6 +278,15 @@ function route(){const h=new URLSearchParams(location.hash.slice(1));let t=h.get
 function go(id,tab){location.hash=id?('c='+encodeURIComponent(id)+(tab?'&t='+tab:'')):''}
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 $('back').onclick=()=>go(null);
+// pavé numérique : la touche « . » écrit une virgule dans les champs de nombres
+document.addEventListener('keydown',e=>{
+  const el=e.target;
+  if(e.code!=='NumpadDecimal'||!el||el.tagName!=='INPUT'||el.getAttribute('inputmode')!=='decimal')return;
+  e.preventDefault();
+  const a=el.selectionStart??el.value.length,b=el.selectionEnd??el.value.length;
+  el.setRangeText(',',a,b,'end');
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+});
 $('reload').onclick=async()=>{
   const b=$('reload');b.classList.add('spin');b.disabled=true;
   try{if(typeof flushP==='function')flushP()}catch(e){}
