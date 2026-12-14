@@ -409,7 +409,7 @@ function fournituresView(c){
     <select class="in fu" data-ff="${esc(f.id)}|unite" aria-label="Unité">${UNITES.map(u=>`<option value="${u}" ${u===(f.unite||'')?'selected':''}>${u||'unité'}</option>`).join('')}</select></div></li>`).join('')}</ul></div>`
   :'<div class="empty" style="margin-bottom:10px">Note ici ce qu’il faut pour le chantier, avec les quantités.</div>'}
   <div class="card">
-    <div class="row" style="margin-bottom:8px">${['Peinture','Sous-couche','Enduit','Toile de verre','Bande à joint','Bâche','Adhésif','Rouleaux','Acrylique'].map(n=>`<button class="btn soft sm" data-qf="${n}">+ ${n}</button>`).join('')}</div>
+    <div class="row" style="margin-bottom:8px">${['Halomat','Halovelours','Impression','Héliolac'].map(n=>`<button class="btn soft sm" data-qf="${n}">+ ${n}</button>`).join('')}</div>
     <form id="addF" class="withbtn"><input class="in" id="fNom" placeholder="Autre fourniture" autocomplete="off" aria-label="Nouvelle fourniture"><button class="btn">Ajouter</button></form>
   </div>
   ${F.some(f=>!f.ok&&!f.sent)?`<button class="btn soft full" id="toCamion" style="margin-top:4px">Envoyer ce qui manque au camion</button><p style="margin:6px 4px 0;font-size:13px;color:var(--mute)">Les fournitures pas encore prises passent dans « À racheter » de ton appli Camion.</p>`:''}`;
@@ -625,7 +625,7 @@ function agenda(c){
 }
 
 /* ---------- lien avec l'appli Camion ---------- */
-function addF(id,nom){const fid=uid('f');patch(id,c=>{ensureF(c).push({id:fid,nom,qte:'',unite:/peinture|sous-couche/i.test(nom)?'L':'',ok:false})});setTimeout(()=>{const q=document.querySelector('[data-ff="'+fid+'|qte"]');if(q)q.focus()},40)}
+function addF(id,nom){const fid=uid('f');patch(id,c=>{ensureF(c).push({id:fid,nom,qte:'',unite:/peinture|sous-couche|halomat|halovelours|impression|h[ée]liolac/i.test(nom)?'L':'',ok:false})});setTimeout(()=>{const q=document.querySelector('[data-ff="'+fid+'|qte"]');if(q)q.focus()},40)}
 async function toCamion(id,btn){
   const c=get(id),todo=fourn(c).filter(m=>!m.ok&&!m.sent);if(!todo.length)return;
   if(navigator.onLine===false){flash('Pas de connexion : réessaie plus tard.');return}
