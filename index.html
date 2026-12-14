@@ -36,6 +36,7 @@ h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 .tabs button:active{transform:scale(.96)}
 .tabs button[aria-pressed=true]{background:var(--accbg);color:var(--acc)}
 .tabs.nav button{min-height:54px;font-size:11.5px;letter-spacing:.01em}
+.tabs.nav button span{max-width:100%;white-space:normal;text-align:center;line-height:1.1}
 .tabs svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .tabs button[aria-pressed=true] svg{stroke-width:2.2}
 .tabs:not(.nav){display:flex}
@@ -133,6 +134,7 @@ h2{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
 .po summary .pn{flex:1;overflow-wrap:anywhere}
 .po summary .pn::before{content:'›';display:inline-block;margin-right:8px;color:var(--mute);transition:transform .2s}
 .po[open] summary .pn::before{transform:rotate(90deg)}
+.po summary .pp{display:block;font-size:12.5px;font-weight:500;color:var(--mute);margin:1px 0 0 16px}
 .po summary .pt{font-size:14px;font-weight:500;color:var(--mute);white-space:nowrap}
 .po summary .pt b{color:var(--ink)}
 .sub{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:16px 0 4px}
@@ -263,19 +265,12 @@ async function syncNow(){
 function schedule(){if(!session)return;clearTimeout(timer);timer=setTimeout(syncNow,900)}
 
 /* ---------- calculs ---------- */
-const litres=p=>{const r=num(p.rendement)||10;return num(p.m2)*(num(p.couches)||1)/r};
 const totH=c=>(c.heures||[]).reduce((s,h)=>s+num(h.h),0);
 const totPay=c=>(c.paiements||[]).reduce((s,p)=>s+num(p.montant),0);
 const reste=c=>Math.max(0,num(c.devis)-totPay(c));
-const totM2=c=>(c.pieces||[]).reduce((s,p)=>s+num(p.m2),0);
-function peintures(c){
-  const m={};
-  (c.pieces||[]).forEach(p=>{const k=((p.produit||'Peinture')+(p.teinte?' · '+p.teinte:'')).trim();m[k]=(m[k]||0)+litres(p)});
-  return Object.entries(m).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
-}
 
 /* ---------- navigation ---------- */
-function route(){const h=new URLSearchParams(location.hash.slice(1));return {id:h.get('c'),tab:h.get('t')||'fiche'}}
+function route(){const h=new URLSearchParams(location.hash.slice(1));let t=h.get('t')||'fiche';if(t==='prix')t='pieces';return {id:h.get('c'),tab:t}}
 function go(id,tab){location.hash=id?('c='+encodeURIComponent(id)+(tab?'&t='+tab:'')):''}
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 $('back').onclick=()=>go(null);
@@ -302,7 +297,7 @@ function renderHead(){
     $('title').textContent=c.nom||'Chantier sans nom';
     const bits=[c.client,c.debut&&('du '+dfmt(c.debut)+(c.fin?' au '+dfmt(c.fin):''))].filter(Boolean);
     $('sum').innerHTML=`<span class="pill p-${esc(c.etat||'avenir')}">${ETATS[c.etat||'avenir']}</span> ${esc(bits.join(' · '))}${syncErr?' · '+esc(syncErr):''}`;
-    const T=[['fiche','Fiche'],['pieces','Pièces'],['prix','Prix'],['photos','Photos'],['heures','Heures'],['argent','Argent']];
+    const T=[['fiche','Fiche'],['pieces','Pièces & prix'],['photos','Photos'],['heures','Heures'],['argent','Argent']];
     $('tabs').className='tabs nav';
     setTabs(T.map(([k,l])=>`<button data-t="${k}" aria-pressed="${r.tab===k}"${r.tab===k?' aria-current="page"':''}>${ico(k)}<span>${l}</span></button>`).join(''));
   }else{
@@ -322,7 +317,7 @@ function render(){
   const r=route(),c=r.id&&get(r.id);
   if(r.id&&!c&&store.pulledOnce){go(null);return}
   if(!c){$('view').innerHTML=listView();return}
-  const v={fiche:ficheView,pieces:piecesView,prix:prixView,photos:photosView,heures:heuresView,argent:argentView}[r.tab]||ficheView;
+  const v={fiche:ficheView,pieces:prixView,prix:prixView,photos:photosView,heures:heuresView,argent:argentView}[r.tab]||ficheView;
   $('view').innerHTML=v(c,r.id);
   if(r.tab==='photos')loadThumbs(c);
 }
@@ -364,36 +359,19 @@ function ficheView(c,id){
   <div class="row" style="margin-top:28px"><button class="btn danger" id="delCh">Supprimer le chantier</button></div>`;
 }
 
-function piecesView(c){
-  const P=c.pieces||[],tot=peintures(c),M=c.materiel||[];
-  const pieces=P.map(p=>`<div class="card pc" data-p="${esc(p.id)}">
-    <div class="hd"><input class="in" data-f="pieces.${esc(p.id)}.nom" value="${esc(p.nom)}" placeholder="Pièce (ex. Salon – murs)" aria-label="Nom de la pièce"><button class="x" data-delp="${esc(p.id)}" aria-label="Supprimer la pièce">×</button></div>
-    <div class="two">${fld('Surface (m²)','pieces.'+p.id+'.m2',p.m2,'text','inputmode="decimal" placeholder="0"')}${fld('Couches','pieces.'+p.id+'.couches',p.couches??2,'text','inputmode="numeric"')}</div>
-    <div class="two">${fld('Peinture','pieces.'+p.id+'.produit',p.produit,'text','placeholder="ex. Halomat"')}${fld('Teinte / réf.','pieces.'+p.id+'.teinte',p.teinte,'text','placeholder="ex. Blanc RAL 9010"')}</div>
-    ${fld('Rendement (m² par litre)','pieces.'+p.id+'.rendement',p.rendement??10,'text','inputmode="decimal"')}
-    <div class="calc"><span>Peinture à prévoir</span><b data-calc="l:${esc(p.id)}">${nf(litres(p))} L</b></div>
-  </div>`).join('');
-  return `<h2><span>Pièces</span><span data-calc="m2">${P.length?nf(totM2(c))+' m²':''}</span></h2>
-  ${pieces||'<div class="empty" style="margin-bottom:10px">Ajoute les pièces avec leurs surfaces et leurs peintures.</div>'}
-  <button class="btn soft full" id="addP">+ Ajouter une pièce</button>
-  <h2>Total peinture</h2>
-  <div class="card"><ul class="tot" data-calc="tot">${totHtml(tot)}</ul></div>
-  <h2><span>Matériel à prévoir</span><span>${M.length||''}</span></h2>
+function materielHtml(c){const M=c.materiel||[];
+  return `<h2><span>Matériel à prévoir</span><span>${M.length||''}</span></h2>
   <div class="card">
     ${M.length?`<ul class="mat">${M.map(m=>`<li class="${m.sent?'sent':''}"><span>${esc(m.nom)}</span>${m.sent?'<i class="tag" style="font-style:normal">Dans le camion</i>':''}<button class="x" data-delm="${esc(m.id)}" aria-label="Retirer ${esc(m.nom)}">×</button></li>`).join('')}</ul>`:''}
     <form id="addM" class="withbtn"><input class="in" id="mNom" placeholder="ex. Bande cache, enduit, bâche…" autocomplete="off" aria-label="Matériel à prévoir"><button class="btn">Ajouter</button></form>
     ${M.some(m=>!m.sent)?`<button class="btn full" id="toCamion" style="margin-top:10px">Envoyer au camion (${M.filter(m=>!m.sent).length})</button><p style="margin:6px 2px 0;font-size:13px;color:var(--mute)">Ce qui manque passe dans « À racheter » de ton appli Camion.</p>`:''}
   </div>`;
 }
-const totHtml=tot=>tot.length?tot.map(([k,v])=>`<li><span>${esc(k)}</span><b>${nf(v)} L</b></li>`).join(''):'<li><span style="color:var(--mute)">Remplis les surfaces pour voir les litres.</span></li>';
 function refreshCalc(){
   const r=route(),c=r.id&&get(r.id);if(!c)return;
   document.querySelectorAll('[data-calc]').forEach(el=>{
     const k=el.dataset.calc;
-    if(k.startsWith('l:')){const p=(c.pieces||[]).find(x=>x.id===k.slice(2));if(p)el.textContent=nf(litres(p))+' L'}
-    else if(k==='m2')el.textContent=(c.pieces||[]).length?nf(totM2(c))+' m²':'';
-    else if(k==='tot')el.innerHTML=totHtml(peintures(c));
-    else if(k==='argent')el.innerHTML=argentNums(c);
+    if(k==='argent')el.innerHTML=argentNums(c);
     else if(k==='prix')el.innerHTML=prixNums(c);
     else if(k.startsWith('pt:')){const [pid,key]=k.slice(3).split('|');const po=postes(c).find(p=>p.id===pid);const L=po&&posteLignes(po).find(x=>x.key===key);el.textContent=L?lp(L.h,reglages()):''}
     else if(k.startsWith('po:')||k.startsWith('pot:')){const pid=k.split(':')[1];const po=postes(c).find(p=>p.id===pid);if(po){const h=posteH(po),R=reglages();el.innerHTML=k[2]===':'?(h?hfmt(h)+' · <b>'+eur(h*R.taux)+'</b>':'0 €'):hfmt(h)+' · '+eur(h*R.taux)}}
@@ -410,12 +388,15 @@ function reglages(){const r=get(REG_ID);return r?{...DEF_REG,...r}:JSON.parse(JS
 function saveReg(fn,silent){const r=reglages();fn(r);put(REG_ID,r,silent)}
 // anciens chantiers : l'ancien calcul unique devient un poste « Général »
 function postes(c){
-  const p=c.prix||{};
-  if(Array.isArray(p.postes))return p.postes;
-  const had=Object.keys(p.unites||{}).length||Object.values(p.temps||{}).some(v=>num(v))||(p.extra||[]).length;
-  return had?[{id:'po_gen',nom:'Général',temps:p.temps||{},extra:p.extra||[],unites:p.unites||{}}]:[];
+  const p=c.prix||{};let L;
+  if(Array.isArray(p.postes))L=p.postes;
+  else{const had=Object.keys(p.unites||{}).length||Object.values(p.temps||{}).some(v=>num(v))||(p.extra||[]).length;
+    L=had?[{id:'po_gen',nom:'Général',temps:p.temps||{},extra:p.extra||[],unites:p.unites||{}}]:[]}
+  // anciennes pièces (avant la fusion Pièces + Prix) : elles deviennent des postes
+  const old=(c.pieces||[]).filter(x=>x&&(x.nom||x.produit||x.teinte)).map(x=>({id:'po_'+x.id,nom:x.nom||'Pièce',produit:x.produit||'',teinte:x.teinte||'',temps:{},extra:[],unites:{}}));
+  return old.length?[...L,...old]:L;
 }
-function ensurePostes(c){c.prix=c.prix||{};if(!Array.isArray(c.prix.postes)){c.prix.postes=postes(c);delete c.prix.unites;delete c.prix.temps;delete c.prix.extra}return c.prix.postes}
+function ensurePostes(c){c.prix=c.prix||{};c.prix.postes=postes(c);delete c.prix.unites;delete c.prix.temps;delete c.prix.extra;c.pieces=[];return c.prix.postes}
 function posteLignes(po){
   const R=reglages(),out=[];
   R.taches.forEach(t=>out.push({key:'t:'+t,kind:'t',nom:t,h:num((po.temps||{})[t])}));
@@ -436,8 +417,9 @@ const lp=(h,R)=>h?hfmt(h)+' · '+eur(h*R.taux):'';
 function posteView(po,R){
   const L=posteLignes(po),T=L.filter(l=>l.kind!=='u'),U=L.filter(l=>l.kind==='u'),h=posteH(po),pid=esc(po.id);
   return `<details class="card po" data-po="${pid}" ${openPo.has(po.id)?'open':''}>
-  <summary><span class="pn">${esc(po.nom||'Sans nom')}</span><span class="pt" data-calc="po:${pid}">${h?hfmt(h)+' · <b>'+eur(h*R.taux)+'</b>':'0 €'}</span></summary>
-  <div class="withbtn" style="margin:12px 0 4px"><input class="in" data-pon="${pid}" value="${esc(po.nom)}" aria-label="Nom du poste"><button class="btn danger sm" data-delpo="${pid}">Supprimer</button></div>
+  <summary><span class="pn">${esc(po.nom||'Sans nom')}${po.produit||po.teinte?`<small class="pp">${esc([po.produit,po.teinte].filter(Boolean).join(' · '))}</small>`:''}</span><span class="pt" data-calc="po:${pid}">${h?hfmt(h)+' · <b>'+eur(h*R.taux)+'</b>':'0 €'}</span></summary>
+  <div class="withbtn" style="margin:12px 0 10px"><input class="in" data-pon="${pid}" value="${esc(po.nom)}" aria-label="Nom de la pièce"><button class="btn danger sm" data-delpo="${pid}">Supprimer</button></div>
+  <div class="two"><label class="f"><span>Peinture</span><input data-pop="${pid}|produit" value="${esc(po.produit||'')}" placeholder="ex. Halomat"></label><label class="f"><span>Teinte / réf.</span><input data-pop="${pid}|teinte" value="${esc(po.teinte||'')}" placeholder="ex. Blanc RAL 9010"></label></div>
   <h3 class="sub">Au temps (heures estimées)</h3>
   <ul class="lines">${T.map(l=>`<li><span class="n">${esc(l.nom)}<br><small style="color:var(--mute)" data-calc="pt:${pid}|${esc(l.key)}">${lp(l.h,R)}</small></span>
     <input class="in hrs" data-pt="${pid}|${esc(l.key)}" value="${l.h?esc(String(l.h).replace('.',',')):''}" inputmode="decimal" placeholder="0 h" aria-label="Heures pour ${esc(l.nom)}">
@@ -454,12 +436,13 @@ function posteView(po,R){
 }
 function prixView(c){
   const R=reglages(),P=postes(c);
-  return `<h2>Postes</h2>
-  ${P.map(po=>posteView(po,R)).join('')||'<div class="empty" style="margin-bottom:10px">Fais un prix par poste : plafond, murs, portes…</div>'}
-  <div class="card"><div class="row" style="margin-bottom:8px">${['Plafond','Murs','Portes','Boiseries'].map(n=>`<button class="btn soft sm" data-qpo="${n}">+ ${n}</button>`).join('')}</div>
-  <form id="addPo" class="withbtn"><input class="in" id="poNom" placeholder="Autre poste (ex. Cage d’escalier)" autocomplete="off" aria-label="Nouveau poste"><button class="btn">Ajouter</button></form></div>
+  return `<h2>Pièces et prix</h2>
+  ${P.map(po=>posteView(po,R)).join('')||'<div class="empty" style="margin-bottom:10px">Ajoute une pièce ou une partie (plafond, murs, portes…) : tu y mets la peinture, les heures et les portes, et le prix se calcule.</div>'}
+  <div class="card"><div class="row" style="margin-bottom:8px">${['Plafond','Murs','Portes','Salon','Chambre','Cuisine','Salle de bain','Couloir'].map(n=>`<button class="btn soft sm" data-qpo="${n}">+ ${n}</button>`).join('')}</div>
+  <form id="addPo" class="withbtn"><input class="in" id="poNom" placeholder="Autre (ex. Cage d’escalier)" autocomplete="off" aria-label="Nouvelle pièce"><button class="btn">Ajouter</button></form></div>
   <h2>Total</h2>
   <div data-calc="prix">${prixNums(c)}</div>
+  ${materielHtml(c)}
   <h2>Mes tarifs</h2>
   <div class="card">
     <label class="f"><span>Taux horaire (€ / heure)</span><input data-rg="taux" value="${esc(String(R.taux).replace('.',','))}" inputmode="decimal"></label>
@@ -528,7 +511,7 @@ $('view').addEventListener('click',async e=>{
     const c=get(id);if(!confirm(`Supprimer « ${c.nom||'ce chantier'} » et ses photos ?`))return;
     (c.photos||[]).forEach(p=>raw(CFG.url+'/storage/v1/object/'+BUCKET+'/'+p.path,{method:'DELETE'}).catch(()=>{}));
     del(id);go(null);flash('Chantier supprimé');return}
-  if(b.id==='addP'){patch(id,c=>{(c.pieces=c.pieces||[]).push({id:uid('p'),nom:'',m2:'',couches:2,produit:'',teinte:'',rendement:10})});setTimeout(()=>{const l=[...document.querySelectorAll('.pc .hd input')].pop();if(l)l.focus()},40);return}
+  if(false){patch(id,c=>{(c.pieces=c.pieces||[]).push({id:uid('p'),nom:'',m2:'',couches:2,produit:'',teinte:'',rendement:10})});setTimeout(()=>{const l=[...document.querySelectorAll('.pc .hd input')].pop();if(l)l.focus()},40);return}
   if(d.delp){patch(id,c=>{c.pieces=c.pieces.filter(p=>p.id!==d.delp)});return}
   if(d.delm){patch(id,c=>{c.materiel=c.materiel.filter(m=>m.id!==d.delm)});return}
   if(d.delh){patch(id,c=>{c.heures=c.heures.filter(h=>h.id!==d.delh)});return}
@@ -536,7 +519,7 @@ $('view').addEventListener('click',async e=>{
   if(b.id==='toCamion'){toCamion(id,b);return}
   if(d.uq||d.uc){const [pid,k]=(d.uq||d.uc).split('|'),dd=+d.d;openPo.add(pid);patch(id,c=>{const po=findPo(c,pid);if(!po)return;const U=po.unites=po.unites||{};const q=U[k]=U[k]||{q:0,couches:2};if(d.uq)q.q=Math.max(0,num(q.q)+dd);else q.couches=Math.max(1,num(q.couches==null?2:q.couches)+dd)});return}
   if(d.qpo){addPoste(id,d.qpo);return}
-  if(d.delpo){const c0=get(id),po=postes(c0).find(p=>p.id===d.delpo);if(!confirm('Supprimer le poste « '+(po&&po.nom||'')+' » ?'))return;patch(id,c=>{const P=ensurePostes(c);c.prix.postes=P.filter(p=>p.id!==d.delpo)});return}
+  if(d.delpo){const c0=get(id),po=postes(c0).find(p=>p.id===d.delpo);if(!confirm('Supprimer « '+(po&&po.nom||'')+' » ?'))return;patch(id,c=>{const P=ensurePostes(c);c.prix.postes=P.filter(p=>p.id!==d.delpo)});return}
   if(b.id==='toDevis'){const t=prixTot(get(id));patch(id,c=>{c.devis=Math.round(t.eur)});flash('Devis : '+eur(Math.round(t.eur)));return}
   if(d.delx){const [pid,xid]=d.delx.split('|');patch(id,c=>{const po=findPo(c,pid);if(po)po.extra=(po.extra||[]).filter(x=>x.id!==xid)});return}
   if(d.delu){const R=reglages(),u=R.unites.find(x=>x.id===d.delu);if(!confirm('Retirer « '+(u&&u.nom)+' » de tes tarifs ?'))return;saveReg(r=>{r.unites=r.unites.filter(x=>x.id!==d.delu)});return}
@@ -553,6 +536,7 @@ function addPoste(id,nom){const pid=uid('po');openPo.add(pid);patch(id,c=>{ensur
 function priceSave(el){
   const id=route().id,d=el.dataset,v=el.value;
   if(d.pt){const [pid,key]=d.pt.split('|');patch(id,c=>{const po=findPo(c,pid);if(!po)return;if(key.startsWith('t:')){(po.temps=po.temps||{})[key.slice(2)]=v}else{const x=(po.extra||[]).find(x=>'x:'+x.id===key);if(x)x.h=v}},true)}
+  else if(d.pop){const [pid,f]=d.pop.split('|');patch(id,c=>{const po=findPo(c,pid);if(po)po[f]=v},true)}
   else if(d.pon){patch(id,c=>{const po=findPo(c,d.pon);if(po)po.nom=v},true)}
   else if(d.rg){saveReg(r=>{r.taux=num(v)||0},true)}
   else if(d.rgn){saveReg(r=>{const u=r.unites.find(x=>x.id===d.rgn);if(u)u.nom=v},true)}
@@ -560,8 +544,8 @@ function priceSave(el){
 }
 const pendP=new Set();let pT=null;
 const flushP=()=>{clearTimeout(pT);pendP.forEach(el=>priceSave(el));pendP.clear()};
-$('view').addEventListener('input',e=>{const t=e.target.dataset;if(t.pt||t.pon||t.rg||t.rgn||t.rgm){pendP.add(e.target);clearTimeout(pT);pT=setTimeout(flushP,300)}});
-$('view').addEventListener('change',e=>{const t=e.target.dataset;if(t.pt||t.rg){flushP()}if(t.pon){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}if(t.rgm||t.rgn){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}});
+$('view').addEventListener('input',e=>{const t=e.target.dataset;if(t.pt||t.pon||t.pop||t.rg||t.rgn||t.rgm){pendP.add(e.target);clearTimeout(pT);pT=setTimeout(flushP,300)}});
+$('view').addEventListener('change',e=>{const t=e.target.dataset;if(t.pt||t.rg){flushP()}if(t.pop){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}if(t.pon){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}if(t.rgm||t.rgn){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}});
 $('view').addEventListener('input',e=>{if(e.target.dataset.f){const el=e.target;clearTimeout(saveT);saveT=setTimeout(()=>fieldSave(el),350)}});
 $('view').addEventListener('change',e=>{if(e.target.dataset.f){clearTimeout(saveT);fieldSave(e.target);if(['tel','adresse','debut'].includes(e.target.dataset.f))setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}});
 $('view').addEventListener('toggle',e=>{const p=e.target;if(p.dataset&&p.dataset.po&&p.tagName==='DETAILS'){p.open?openPo.add(p.dataset.po):openPo.delete(p.dataset.po)}},true);
