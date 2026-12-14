@@ -411,7 +411,16 @@ const litresOf=f=>{const q=num(f.qte),u=f.unite||'';if(u==='L')return 0;const m=
 // anciens « matériel à prévoir » : ils deviennent des fournitures
 const fourn=c=>Array.isArray(c.fournitures)?c.fournitures:(c.materiel||[]).map(m=>({id:m.id,nom:m.nom,qte:'',unite:'',ok:false,sent:!!m.sent}));
 const ensureF=c=>{if(!Array.isArray(c.fournitures)){c.fournitures=fourn(c);delete c.materiel}return c.fournitures};
-let editQF=false;
+let editQF=false,msgOpen=false;
+function fournMsg(c){
+  const L=fourn(c).filter(f=>(f.nom||'').trim()).map(f=>{
+    const q=num(f.qte),u=f.unite||'';
+    const qty=q?(u?(nf(q,2)+' × '+(u==='L'?'litre'+(q>1?'s':''):u)):nf(q,2)):'';
+    const col=sansTeinte(f.nom)?'':(modeT(f)==='teinte'&&f.teinte?f.teinte:'blanc');
+    return '- '+[qty,f.nom.trim(),col].filter(Boolean).join(' ');
+  });
+  return 'Bonjour,\n'+(c.nom?'Pour le chantier '+c.nom+', il me faudrait :':'Il me faudrait :')+'\n'+L.join('\n')+'\nMerci !';
+}
 const sansTeinte=n=>/toile|colle/i.test(n||'');
 const modeT=f=>f.teinteMode||(f.teinte&&!/^blanc$/i.test(f.teinte)?'teinte':'blanc');
 function fournituresView(c){
@@ -436,6 +445,10 @@ function fournituresView(c){
     <span style="display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px">Juste pour ce chantier</span>
     <form id="addF" class="withbtn"><input class="in" id="fNom" placeholder="Autre fourniture" autocomplete="off" aria-label="Nouvelle fourniture"><button class="btn">Ajouter</button></form>
   </div>
+  ${F.length?`<button class="btn full" id="msgF" style="margin:4px 0 10px">${msgOpen?'Fermer le message':'✉ Créer le message de commande'}</button>
+  ${msgOpen?`<div class="card"><textarea class="in" id="msgTxt" rows="${Math.min(14,F.length+5)}" aria-label="Message" style="width:100%;resize:vertical;font-size:15px">${esc(fournMsg(c))}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" id="msgShare">Envoyer…</button><button class="btn ghost" id="msgCopy">Copier</button></div>
+    <p style="margin:6px 2px 0;font-size:13px;color:var(--mute)">Tu peux modifier le texte avant de l’envoyer.</p></div>`:''}`:''}
   ${F.some(f=>!f.ok&&!f.sent)?`<button class="btn soft full" id="toCamion" style="margin-top:4px">Envoyer ce qui manque au camion</button><p style="margin:6px 4px 0;font-size:13px;color:var(--mute)">Les fournitures pas encore prises passent dans « À racheter » de ton appli Camion.</p>`:''}`;
 }
 function refreshCalc(){
@@ -592,6 +605,11 @@ $('view').addEventListener('click',async e=>{
   if(d.qf){addF(id,d.qf);return}
   if(d.ftm){const [fid,m]=d.ftm.split('|');patch(id,c=>{const f=ensureF(c).find(x=>x.id===fid);if(f){f.teinteMode=m;if(m==='blanc')f.teinte='Blanc';else if(/^blanc$/i.test(f.teinte||''))f.teinte=''}});if(m==='teinte')setTimeout(()=>{const i=document.querySelector('[data-ff="'+fid+'|teinte"]');if(i)i.focus()},40);return}
   if(b.id==='editQF'){editQF=!editQF;render();return}
+  if(b.id==='msgF'){msgOpen=!msgOpen;render();if(msgOpen)setTimeout(()=>{const t=$('msgTxt');if(t)t.scrollIntoView({block:'center',behavior:'smooth'})},50);return}
+  if(b.id==='msgShare'||b.id==='msgCopy'){const t=$('msgTxt').value;
+    if(b.id==='msgShare'&&navigator.share){try{await navigator.share({text:t})}catch(e){}return}
+    try{await navigator.clipboard.writeText(t);flash('Message copié : colle-le où tu veux')}catch(e){$('msgTxt').select();document.execCommand&&document.execCommand('copy');flash('Message copié')}
+    return}
   if(d.delqf!=null&&d.delqf!==undefined&&b.hasAttribute('data-delqf')){const i=+d.delqf;saveReg(r=>{r.fournRapides=(r.fournRapides||[]).filter((_,k)=>k!==i)});return}
   if(d.delh){patch(id,c=>{c.heures=c.heures.filter(h=>h.id!==d.delh)});return}
   if(d.delpay){patch(id,c=>{c.paiements=c.paiements.filter(p=>p.id!==d.delpay)});return}
