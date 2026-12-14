@@ -400,7 +400,7 @@ const UNITES=['','L','pot','kg','sac','m','m²','rouleau','pièce','tube','boît
 const FUT125='fût 12,5 L',FUT3='fût 3 L',POT075='pot 0,75 L';
 const COND=[[/halomat/i,[FUT125]],[/halovelours/i,[FUT125,FUT3,POT075]],[/h[ée]liolac/i,[FUT3,POT075]],[/impression/i,[FUT125,FUT3,POT075]]];
 const condOf=nom=>{const m=COND.find(([r])=>r.test(nom||''));return m?m[1]:null};
-const unitOpts=f=>{const c=condOf(f.nom);let o=c?[...c,'',...UNITES.filter(u=>u)]:[...UNITES,FUT125,FUT3,POT075];if(f.unite&&!o.includes(f.unite))o=[f.unite,...o];return o};
+const unitOpts=f=>condOf(f.nom)||['',FUT125,FUT3,POT075];
 const litresOf=f=>{const q=num(f.qte),u=f.unite||'';const m=u.match(/([\d,]+)\s*L$/);return m&&q?q*num(m[1]):0};
 // anciens « matériel à prévoir » : ils deviennent des fournitures
 const fourn=c=>Array.isArray(c.fournitures)?c.fournitures:(c.materiel||[]).map(m=>({id:m.id,nom:m.nom,qte:'',unite:'',ok:false,sent:!!m.sent}));
