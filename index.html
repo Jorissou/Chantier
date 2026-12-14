@@ -205,7 +205,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const CFG=window.BUDGET_CONFIG||{};
 const COLL='chantiers',LS_KEY='chantiers-v1',SESS_KEY='mon-budget-session',BUCKET='chantiers-photos';
 const ETATS={avenir:'À venir',encours:'En cours',fini:'Terminé'};
-const TAGS={avant:'Avant',pendant:'Pendant',apres:'Après'};
+const TAGS={avant:'Avant',apres:'Après'};
+const tagOf=p=>p.tag==='apres'?'apres':'avant';   // les anciennes photos « pendant » vont dans « Avant »
 const uid=p=>(p||'')+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const today=()=>new Date().toISOString().slice(0,10);
 const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
@@ -542,7 +543,7 @@ const findPo=(c,pid)=>ensurePostes(c).find(p=>p.id===pid);
 function photosView(c){
   const P=c.photos||[];
   return Object.entries(TAGS).map(([k,l])=>{
-    const L=P.filter(p=>(p.tag||'pendant')===k);
+    const L=P.filter(p=>tagOf(p)===k);
     return `<h2><span>${l}</span><span>${L.length||''}</span></h2><div class="ph">
       ${L.map(p=>`<button data-ph="${esc(p.id)}" aria-label="Voir la photo"><img data-src="${esc(p.path)}" alt=""></button>`).join('')}
       <button class="addph" data-addph="${k}"><b>+</b>Photo</button></div>`;
@@ -714,7 +715,7 @@ async function toCamion(id,btn){
 }
 
 /* ---------- photos ---------- */
-let addTag='pendant';const thumbs={};
+let addTag='avant';const thumbs={};
 async function shrink(file){
   let src;try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){src=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(file)})}
   const w=src.width,h=src.height,s=Math.min(1,1600/Math.max(w,h));
@@ -745,8 +746,8 @@ function loadThumbs(){document.querySelectorAll('img[data-src]').forEach(async i
 function viewer(id,pid){
   const c=get(id),p=(c.photos||[]).find(x=>x.id===pid);if(!p)return;
   const v=document.createElement('div');v.className='viewer';v.setAttribute('role','dialog');v.setAttribute('aria-label','Photo');
-  v.innerHTML=`<div class="vt">${TAGS[p.tag||'pendant']} · ${esc(dlong(p.date))}</div><img alt=""><div class="vb">
-    <select class="btn ghost sm" id="vTag" aria-label="Classer">${Object.entries(TAGS).map(([k,l])=>`<option value="${k}" ${k===(p.tag||'pendant')?'selected':''}>${l}</option>`).join('')}</select>
+  v.innerHTML=`<div class="vt">${TAGS[tagOf(p)]} · ${esc(dlong(p.date))}</div><img alt=""><div class="vb">
+    <select class="btn ghost sm" id="vTag" aria-label="Classer">${Object.entries(TAGS).map(([k,l])=>`<option value="${k}" ${k===tagOf(p)?'selected':''}>${l}</option>`).join('')}</select>
     <button class="btn danger sm" id="vDel">Supprimer</button><button class="btn sm" id="vClose">Fermer</button></div>`;
   document.body.appendChild(v);
   photoUrl(p.path).then(u=>v.querySelector('img').src=u).catch(()=>{});
