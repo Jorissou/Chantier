@@ -298,6 +298,18 @@ function route(){const h=new URLSearchParams(location.hash.slice(1));let t=h.get
 function go(id,tab){location.hash=id?('c='+encodeURIComponent(id)+(tab?'&t='+tab:'')):''}
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 $('back').onclick=()=>go(null);
+// Entrée dans une case d'heures (Pièces & prix) ou de fourniture : passe à la case du dessous
+document.addEventListener('keydown',e=>{
+  const el=e.target;
+  if(e.key!=='Enter'||!el||el.tagName!=='INPUT')return;
+  const d=el.dataset,grp=d.pt?'[data-pt]':(d.ff?'[data-ff$="|qte"],[data-ff$="|teinte"],[data-ff$="|nom"]':(d.rgm?'[data-rgm]':null));
+  if(!grp)return;
+  e.preventDefault();
+  try{flushP()}catch(_){}
+  const L=[...document.querySelectorAll(grp)].filter(x=>x.offsetParent!==null);
+  const n=L[L.indexOf(el)+1];
+  if(n){n.focus();n.select&&n.select()}else el.blur();
+});
 // pavé numérique : la touche « . » écrit une virgule dans les champs de nombres
 document.addEventListener('keydown',e=>{
   const el=e.target;
@@ -327,7 +339,8 @@ heures:'<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
 fournitures:'<path d="M7 8h10l-1 11.5a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 19.5z"/><path d="M7 8l1.5-3h7L17 8"/><path d="M10 12.5h4"/>',
 argent:'<path d="M5 7.5A1.5 1.5 0 0 1 6.5 6H17v3"/><path d="M5 7.5v10A1.5 1.5 0 0 0 6.5 19h12a1.5 1.5 0 0 0 1.5-1.5V10.5A1.5 1.5 0 0 0 18.5 9H6.5A1.5 1.5 0 0 1 5 7.5z"/><circle cx="16" cy="14" r="1.2"/>'};
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
-function setTabs(h){if($('tabs').innerHTML!==h)$('tabs').innerHTML=h}
+let lastTabs='';
+function setTabs(h){if(lastTabs!==h){lastTabs=h;$('tabs').innerHTML=h}}
 function renderHead(){
   const r=route(),c=r.id&&get(r.id),logged=!!session;
   $('login').hidden=logged||!cfgOk();
