@@ -406,7 +406,9 @@ const litresOf=f=>{const q=num(f.qte),u=f.unite||'';if(u==='L')return 0;const m=
 // anciens « matériel à prévoir » : ils deviennent des fournitures
 const fourn=c=>Array.isArray(c.fournitures)?c.fournitures:(c.materiel||[]).map(m=>({id:m.id,nom:m.nom,qte:'',unite:'',ok:false,sent:!!m.sent}));
 const ensureF=c=>{if(!Array.isArray(c.fournitures)){c.fournitures=fourn(c);delete c.materiel}return c.fournitures};
+let editQF=false;
 function fournituresView(c){
+  const QF=reglages().fournRapides||[];
   const F=fourn(c),reste=F.filter(f=>!f.ok).length;
   return `<h2><span>Fournitures</span><span>${F.length?(reste?reste+' à prendre':'Tout est prêt ✓'):''}</span></h2>
   ${F.length?`<div class="card"><ul class="four">${F.map(f=>`<li class="${f.ok?'ok':''}">
@@ -418,7 +420,11 @@ function fournituresView(c){
     ${litresOf(f)?`<div class="lt" data-calc="lt:${esc(f.id)}">soit ${nf(litresOf(f),2)} L</div>`:`<div class="lt" data-calc="lt:${esc(f.id)}"></div>`}</li>`).join('')}</ul></div>`
   :'<div class="empty" style="margin-bottom:10px">Note ici ce qu’il faut pour le chantier, avec les quantités.</div>'}
   <div class="card">
-    <div class="row" style="margin-bottom:8px">${['Halomat','Halovelours','Impression','Héliolac'].map(n=>`<button class="btn soft sm" data-qf="${n}">+ ${n}</button>`).join('')}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:13px;font-weight:600;color:var(--mute)">Ajout rapide</span><button class="btn ghost sm" id="editQF">${editQF?'Terminé':'✎ Modifier'}</button></div>
+    ${editQF?`<ul class="lines" style="margin-bottom:8px">${QF.map((n,i)=>`<li><span class="n">${esc(n)}</span><button class="x" data-delqf="${i}" aria-label="Retirer le bouton ${esc(n)}">×</button></li>`).join('')||'<li><span class="n" style="color:var(--mute)">Aucun bouton</span></li>'}</ul>
+    <form id="addQF" class="withbtn" style="margin-bottom:14px"><input class="in" id="qfNom" placeholder="Nouveau bouton (pour tous tes chantiers)" autocomplete="off" aria-label="Nouveau bouton rapide"><button class="btn">Ajouter</button></form>`
+    :`<div class="row" style="margin-bottom:12px">${QF.map(n=>`<button class="btn soft sm" data-qf="${esc(n)}">+ ${esc(n)}</button>`).join('')||'<span style="font-size:13px;color:var(--mute)">Appuie sur « Modifier » pour créer tes boutons.</span>'}</div>`}
+    <span style="display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px">Juste pour ce chantier</span>
     <form id="addF" class="withbtn"><input class="in" id="fNom" placeholder="Autre fourniture" autocomplete="off" aria-label="Nouvelle fourniture"><button class="btn">Ajouter</button></form>
   </div>
   ${F.some(f=>!f.ok&&!f.sent)?`<button class="btn soft full" id="toCamion" style="margin-top:4px">Envoyer ce qui manque au camion</button><p style="margin:6px 4px 0;font-size:13px;color:var(--mute)">Les fournitures pas encore prises passent dans « À racheter » de ton appli Camion.</p>`:''}`;
@@ -440,6 +446,7 @@ function refreshCalc(){
 const REG_ID='_reglages';
 const DEF_REG={taux:33,
   unites:[{id:'u_p2',nom:'Porte 2 faces (même couleur)',min:45},{id:'u_p1',nom:'Porte 1 face',min:''},{id:'u_p2c',nom:'Porte 2 faces (1 couleur par face)',min:''}],
+  fournRapides:['Halomat','Halovelours','Impression','Héliolac'],
   taches:['Impression','Rebouchage','Ponçage','1re couche','2e couche','Révision','Pose de toile','Joint acrylique','Bâchage','Tapisserie']};
 function reglages(){const r=get(REG_ID);return r?{...DEF_REG,...r}:JSON.parse(JSON.stringify(DEF_REG))}
 function saveReg(fn,silent){const r=reglages();fn(r);put(REG_ID,r,silent)}
@@ -574,6 +581,8 @@ $('view').addEventListener('click',async e=>{
   if(d.delf){patch(id,c=>{c.fournitures=ensureF(c).filter(f=>f.id!==d.delf)});return}
   if(d.fok){patch(id,c=>{const f=ensureF(c).find(x=>x.id===d.fok);if(f)f.ok=!f.ok});return}
   if(d.qf){addF(id,d.qf);return}
+  if(b.id==='editQF'){editQF=!editQF;render();return}
+  if(d.delqf!=null&&d.delqf!==undefined&&b.hasAttribute('data-delqf')){const i=+d.delqf;saveReg(r=>{r.fournRapides=(r.fournRapides||[]).filter((_,k)=>k!==i)});return}
   if(d.delh){patch(id,c=>{c.heures=c.heures.filter(h=>h.id!==d.delh)});return}
   if(d.delpay){patch(id,c=>{c.paiements=c.paiements.filter(p=>p.id!==d.delpay)});return}
   if(b.id==='toCamion'){toCamion(id,b);return}
@@ -612,6 +621,7 @@ $('view').addEventListener('change',e=>{if(e.target.dataset.f){clearTimeout(save
 $('view').addEventListener('toggle',e=>{const p=e.target;if(p.dataset&&p.dataset.po&&p.tagName==='DETAILS'){p.open?openPo.add(p.dataset.po):openPo.delete(p.dataset.po)}},true);
 $('view').addEventListener('submit',e=>{
   e.preventDefault();const id=route().id,f=e.target;
+  if(f.id==='addQF'){const n=$('qfNom').value.trim();if(!n)return;saveReg(r=>{const L=r.fournRapides||[];if(!L.some(x=>x.toLowerCase()===n.toLowerCase()))L.push(n);r.fournRapides=L});setTimeout(()=>$('qfNom')&&$('qfNom').focus(),30);return}
   if(f.id==='addF'){const n=$('fNom').value.trim();if(!n)return;addF(id,n);setTimeout(()=>$('fNom')&&$('fNom').focus(),30)}
   else if(f.classList.contains('addX')){const n=f.querySelector('input').value.trim(),pid=f.dataset.po;if(!n)return;openPo.add(pid);patch(id,c=>{const po=findPo(c,pid);if(po)(po.extra=po.extra||[]).push({id:uid('x'),nom:n,h:''})})}
   else if(f.id==='addPo'){const n=$('poNom').value.trim();if(!n)return;addPoste(id,n)}
