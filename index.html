@@ -577,11 +577,16 @@ $('view').addEventListener('submit',e=>{
 
 /* ---------- agenda Google ---------- */
 function agenda(c){
-  const ymd=s=>s.replace(/-/g,'');
-  const endD=new Date((c.fin||c.debut)+'T12:00:00');endD.setDate(endD.getDate()+1);
-  const end=endD.toISOString().slice(0,10);
+  // un événement « journée entière » répété du lundi au vendredi, sans samedi ni dimanche
+  const ymd=d=>d.toISOString().slice(0,10).replace(/-/g,'');
+  const D=s=>new Date(s+'T12:00:00');
+  const start=D(c.debut),end=D(c.fin||c.debut);
+  while(start.getDay()===0||start.getDay()===6)start.setDate(start.getDate()+1);
+  const first=start<=end?start:D(c.debut);
+  const next=new Date(first);next.setDate(next.getDate()+1);
   const details=[c.client&&('Client : '+c.client),c.tel&&('Tél. : '+c.tel),c.notes].filter(Boolean).join('\n');
-  const u='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Chantier – '+(c.nom||c.client||''))+'&dates='+ymd(c.debut)+'/'+ymd(end)+'&details='+encodeURIComponent(details)+'&location='+encodeURIComponent(c.adresse||'');
+  let u='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Chantier – '+(c.nom||c.client||''))+'&dates='+ymd(first)+'/'+ymd(next)+'&details='+encodeURIComponent(details)+'&location='+encodeURIComponent(c.adresse||'');
+  if(end>first)u+='&recur='+encodeURIComponent('RRULE:FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;UNTIL='+ymd(end));
   window.open(u,'_blank','noopener');
 }
 
