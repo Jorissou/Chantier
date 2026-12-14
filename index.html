@@ -415,7 +415,7 @@ let editQF=false,msgOpen=false;
 function fournMsg(c){
   const L=fourn(c).filter(f=>(f.nom||'').trim()).map(f=>{
     const q=num(f.qte),u=f.unite||'';
-    const qty=q?(u?(nf(q,2)+' × '+(u==='L'?'litre'+(q>1?'s':''):u)):nf(q,2)):'';
+    const qty=q?(u?(nf(q,2)+' '+(u==='L'?'litre'+(q>1?'s':''):u)):nf(q,2)):'';
     const col=sansTeinte(f.nom)?'':(modeT(f)==='teinte'&&f.teinte?f.teinte:'blanc');
     return '- '+[qty,f.nom.trim(),col].filter(Boolean).join(' ');
   });
