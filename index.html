@@ -152,7 +152,9 @@ h2{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
 .four li:first-child{border-top:0}
 .four .fn{flex:1;min-width:0;padding:9px 10px}
 .four .fq{width:70px;flex:none;text-align:right;padding:8px 10px}
-.four .fu{width:96px;flex:none;padding:8px 6px}
+.four .fu{width:118px;flex:none;padding:8px 6px}
+.four .lt{grid-column:2;font-size:12.5px;color:var(--acc);text-align:right;margin-top:-2px}
+.four .lt:empty{display:none}
 .four li.ok .qu{opacity:.55}
 .four li.ok .fn{text-decoration:line-through;color:var(--mute)}
 .chk{flex:none;width:30px;height:30px;border-radius:9px;border:2px solid var(--line);background:var(--card);color:#fff;font-weight:800;font-size:15px;line-height:1}
@@ -395,6 +397,11 @@ function ficheView(c,id){
 
 /* ---------- fournitures ---------- */
 const UNITES=['','L','pot','kg','sac','m','m²','rouleau','pièce','tube','boîte','lot'];
+const FUT125='fût 12,5 L',FUT3='fût 3 L',POT075='pot 0,75 L';
+const COND=[[/halomat/i,[FUT125]],[/halovelours/i,[FUT125,FUT3,POT075]],[/h[ée]liolac/i,[FUT3,POT075]],[/impression/i,[FUT125,FUT3,POT075]]];
+const condOf=nom=>{const m=COND.find(([r])=>r.test(nom||''));return m?m[1]:null};
+const unitOpts=f=>{const c=condOf(f.nom);let o=c?[...c,'',...UNITES.filter(u=>u)]:[...UNITES,FUT125,FUT3,POT075];if(f.unite&&!o.includes(f.unite))o=[f.unite,...o];return o};
+const litresOf=f=>{const q=num(f.qte),u=f.unite||'';const m=u.match(/([\d,]+)\s*L$/);return m&&q?q*num(m[1]):0};
 // anciens « matériel à prévoir » : ils deviennent des fournitures
 const fourn=c=>Array.isArray(c.fournitures)?c.fournitures:(c.materiel||[]).map(m=>({id:m.id,nom:m.nom,qte:'',unite:'',ok:false,sent:!!m.sent}));
 const ensureF=c=>{if(!Array.isArray(c.fournitures)){c.fournitures=fourn(c);delete c.materiel}return c.fournitures};
@@ -406,7 +413,8 @@ function fournituresView(c){
     <input class="in fn" data-ff="${esc(f.id)}|nom" value="${esc(f.nom)}" aria-label="Fourniture">
     <button class="x" data-delf="${esc(f.id)}" aria-label="Retirer ${esc(f.nom)}">×</button>
     <div class="qu"><span>Quantité</span><input class="in fq" data-ff="${esc(f.id)}|qte" value="${esc(String(f.qte??'').replace('.',','))}" inputmode="decimal" placeholder="0" aria-label="Quantité">
-    <select class="in fu" data-ff="${esc(f.id)}|unite" aria-label="Unité">${UNITES.map(u=>`<option value="${u}" ${u===(f.unite||'')?'selected':''}>${u||'unité'}</option>`).join('')}</select></div></li>`).join('')}</ul></div>`
+    <select class="in fu" data-ff="${esc(f.id)}|unite" aria-label="Unité">${unitOpts(f).map(u=>`<option value="${esc(u)}" ${u===(f.unite||'')?'selected':''}>${esc(u||'unité')}</option>`).join('')}</select></div>
+    ${litresOf(f)?`<div class="lt" data-calc="lt:${esc(f.id)}">soit ${nf(litresOf(f),2)} L</div>`:`<div class="lt" data-calc="lt:${esc(f.id)}"></div>`}</li>`).join('')}</ul></div>`
   :'<div class="empty" style="margin-bottom:10px">Note ici ce qu’il faut pour le chantier, avec les quantités.</div>'}
   <div class="card">
     <div class="row" style="margin-bottom:8px">${['Halomat','Halovelours','Impression','Héliolac'].map(n=>`<button class="btn soft sm" data-qf="${n}">+ ${n}</button>`).join('')}</div>
@@ -418,7 +426,8 @@ function refreshCalc(){
   const r=route(),c=r.id&&get(r.id);if(!c)return;
   document.querySelectorAll('[data-calc]').forEach(el=>{
     const k=el.dataset.calc;
-    if(k==='argent')el.innerHTML=argentNums(c);
+    if(k.startsWith('lt:')){const f=fourn(c).find(x=>x.id===k.slice(3));el.textContent=f&&litresOf(f)?'soit '+nf(litresOf(f),2)+' L':''}
+    else if(k==='argent')el.innerHTML=argentNums(c);
     else if(k==='prix')el.innerHTML=prixNums(c);
     else if(k.startsWith('pt:')){const [pid,key]=k.slice(3).split('|');const po=postes(c).find(p=>p.id===pid);const L=po&&posteLignes(po).find(x=>x.key===key);el.textContent=L?lp(L.h,reglages()):''}
     else if(k.startsWith('po:')||k.startsWith('pot:')){const pid=k.split(':')[1];const po=postes(c).find(p=>p.id===pid);if(po){const h=posteH(po),R=reglages();el.innerHTML=k[2]===':'?(h?hfmt(h)+' · <b>'+eur(h*R.taux)+'</b>':'0 €'):hfmt(h)+' · '+eur(h*R.taux)}}
@@ -625,7 +634,7 @@ function agenda(c){
 }
 
 /* ---------- lien avec l'appli Camion ---------- */
-function addF(id,nom){const fid=uid('f');patch(id,c=>{ensureF(c).push({id:fid,nom,qte:'',unite:/peinture|sous-couche|halomat|halovelours|impression|h[ée]liolac/i.test(nom)?'L':'',ok:false})});setTimeout(()=>{const q=document.querySelector('[data-ff="'+fid+'|qte"]');if(q)q.focus()},40)}
+function addF(id,nom){const fid=uid('f');patch(id,c=>{ensureF(c).push({id:fid,nom,qte:'',unite:(condOf(nom)||[''])[0],ok:false})});setTimeout(()=>{const q=document.querySelector('[data-ff="'+fid+'|qte"]');if(q)q.focus()},40)}
 async function toCamion(id,btn){
   const c=get(id),todo=fourn(c).filter(m=>!m.ok&&!m.sent);if(!todo.length)return;
   if(navigator.onLine===false){flash('Pas de connexion : réessaie plus tard.');return}
