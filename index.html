@@ -122,6 +122,17 @@ h2{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
 .bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin:4px 0 2px}
 .bar i{display:block;height:100%;background:var(--grn);border-radius:99px}
 
+.po summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;list-style:none;font-weight:700;font-size:17px;min-height:30px}
+.po summary::-webkit-details-marker{display:none}
+.po summary .pn{flex:1;overflow-wrap:anywhere}
+.po summary .pn::before{content:'›';display:inline-block;margin-right:8px;color:var(--mute);transition:transform .2s}
+.po[open] summary .pn::before{transform:rotate(90deg)}
+.po summary .pt{font-size:14px;font-weight:500;color:var(--mute);white-space:nowrap}
+.po summary .pt b{color:var(--ink)}
+.sub{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:16px 0 4px}
+.unit{border-top:1px solid var(--line);padding:10px 0}
+.tot li.grand{border-top:2px solid var(--ink);margin-top:4px;padding-top:10px;font-size:17px;font-weight:700}
+.tot li.grand b{color:var(--grn);font-size:20px}
 .step{display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:12px;padding:3px}
 .step span{min-width:84px;text-align:center;font-size:14px}
 .sb{border:0;background:var(--card);width:40px;height:38px;border-radius:10px;font-size:20px;font-weight:700;color:var(--acc);box-shadow:0 1px 2px rgba(0,0,0,.06)}
@@ -265,6 +276,7 @@ $('back').onclick=()=>go(null);
 
 /* ---------- affichage ---------- */
 function flash(m){$('toast').textContent=m;$('toast').style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>$('toast').style.display='none',3500)}
+function setTabs(h){if($('tabs').innerHTML!==h)$('tabs').innerHTML=h}
 function renderHead(){
   const r=route(),c=r.id&&get(r.id),logged=!!session;
   $('login').hidden=logged||!cfgOk();
@@ -277,13 +289,13 @@ function renderHead(){
     const bits=[c.client,c.debut&&('du '+dfmt(c.debut)+(c.fin?' au '+dfmt(c.fin):''))].filter(Boolean);
     $('sum').innerHTML=`<span class="pill p-${esc(c.etat||'avenir')}">${ETATS[c.etat||'avenir']}</span> ${esc(bits.join(' · '))}${syncErr?' · '+esc(syncErr):''}`;
     const T=[['fiche','Fiche'],['pieces','Pièces'],['prix','Prix'],['photos','Photos'],['heures','Heures'],['argent','Argent']];
-    $('tabs').innerHTML=T.map(([k,l])=>`<button data-t="${k}" aria-pressed="${r.tab===k}">${l}</button>`).join('');
+    setTabs(T.map(([k,l])=>`<button data-t="${k}" aria-pressed="${r.tab===k}">${l}</button>`).join(''));
   }else{
     $('title').textContent='Chantiers';
     const L=all(),enc=L.filter(x=>x.etat==='encours').length,av=L.filter(x=>(x.etat||'avenir')==='avenir').length,du=L.reduce((s,x)=>s+reste(x),0);
     $('sum').innerHTML=!store.pulledOnce&&!L.length?(syncErr||'Chargement…'):(L.length?`<b>${enc} en cours</b> · ${av} à venir${du>0?' · '+eur(du)+' à encaisser':''}`:'Aucun chantier pour l’instant')+(syncErr?' · '+esc(syncErr):'');
     const T=[['encours','En cours'],['avenir','À venir'],['fini','Terminés'],['tous','Tous']];
-    $('tabs').innerHTML=T.map(([k,l])=>{const n=k==='tous'?L.length:L.filter(x=>(x.etat||'avenir')===k).length;return `<button data-l="${k}" aria-pressed="${listTab===k}">${l}${n?' ('+n+')':''}</button>`}).join('');
+    setTabs(T.map(([k,l])=>{const n=k==='tous'?L.length:L.filter(x=>(x.etat||'avenir')===k).length;return `<button data-l="${k}" aria-pressed="${listTab===k}">${l}${n?' ('+n+')':''}</button>`}).join(''));
   }
 }
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l){listTab=b.dataset.l;render()}else if(b.dataset.t){go(route().id,b.dataset.t)}});
@@ -367,51 +379,71 @@ function refreshCalc(){
     else if(k==='tot')el.innerHTML=totHtml(peintures(c));
     else if(k==='argent')el.innerHTML=argentNums(c);
     else if(k==='prix')el.innerHTML=prixNums(c);
-    else if(k.startsWith('pt:')){const L=prixLignes(c).find(x=>x.key===k.slice(3));el.textContent=L&&L.h?hfmt(L.h)+' · '+eur(L.h*reglages().taux):''}
+    else if(k.startsWith('pt:')){const [pid,key]=k.slice(3).split('|');const po=postes(c).find(p=>p.id===pid);const L=po&&posteLignes(po).find(x=>x.key===key);el.textContent=L?lp(L.h,reglages()):''}
+    else if(k.startsWith('po:')||k.startsWith('pot:')){const pid=k.split(':')[1];const po=postes(c).find(p=>p.id===pid);if(po){const h=posteH(po),R=reglages();el.innerHTML=k[2]===':'?(h?hfmt(h)+' · <b>'+eur(h*R.taux)+'</b>':'0 €'):hfmt(h)+' · '+eur(h*R.taux)}}
   });
   renderHead();
 }
 
-/* ---------- calcul du prix ---------- */
+/* ---------- calcul du prix (par postes : plafond, murs, portes…) ---------- */
 const REG_ID='_reglages';
 const DEF_REG={taux:33,
   unites:[{id:'u_p2',nom:'Porte 2 faces (même couleur)',min:45},{id:'u_p1',nom:'Porte 1 face',min:''},{id:'u_p2c',nom:'Porte 2 faces (1 couleur par face)',min:''}],
   taches:['Impression','Rebouchage','Ponçage','1re couche','2e couche','Révision','Pose de toile','Joint acrylique','Bâchage','Tapisserie']};
 function reglages(){const r=get(REG_ID);return r?{...DEF_REG,...r}:JSON.parse(JSON.stringify(DEF_REG))}
 function saveReg(fn,silent){const r=reglages();fn(r);put(REG_ID,r,silent)}
-const pr=c=>{const p=c.prix||{};return {unites:p.unites||{},temps:p.temps||{},extra:p.extra||[]}};
-function prixLignes(c){
-  const R=reglages(),p=pr(c),out=[];
-  R.unites.forEach(u=>{const q=p.unites[u.id]||{};const n=num(q.q),k=q.couches==null?2:num(q.couches);out.push({key:u.id,kind:'u',nom:u.nom,q:n,couches:k,min:num(u.min),h:n*k*num(u.min)/60})});
-  R.taches.forEach(t=>{out.push({key:'t:'+t,kind:'t',nom:t,h:num(p.temps[t])})});
-  p.extra.forEach(x=>out.push({key:'x:'+x.id,kind:'x',id:x.id,nom:x.nom,h:num(x.h)}));
+// anciens chantiers : l'ancien calcul unique devient un poste « Général »
+function postes(c){
+  const p=c.prix||{};
+  if(Array.isArray(p.postes))return p.postes;
+  const had=Object.keys(p.unites||{}).length||Object.values(p.temps||{}).some(v=>num(v))||(p.extra||[]).length;
+  return had?[{id:'po_gen',nom:'Général',temps:p.temps||{},extra:p.extra||[],unites:p.unites||{}}]:[];
+}
+function ensurePostes(c){c.prix=c.prix||{};if(!Array.isArray(c.prix.postes)){c.prix.postes=postes(c);delete c.prix.unites;delete c.prix.temps;delete c.prix.extra}return c.prix.postes}
+function posteLignes(po){
+  const R=reglages(),out=[];
+  R.taches.forEach(t=>out.push({key:'t:'+t,kind:'t',nom:t,h:num((po.temps||{})[t])}));
+  (po.extra||[]).forEach(x=>out.push({key:'x:'+x.id,kind:'x',id:x.id,nom:x.nom,h:num(x.h)}));
+  R.unites.forEach(u=>{const q=(po.unites||{})[u.id]||{};const n=num(q.q),k=q.couches==null?2:num(q.couches);out.push({key:u.id,kind:'u',nom:u.nom,q:n,couches:k,min:num(u.min),h:n*k*num(u.min)/60})});
   return out;
 }
-const prixTot=c=>{const h=prixLignes(c).reduce((s,l)=>s+l.h,0);return {h,eur:h*reglages().taux}};
+const posteH=po=>posteLignes(po).reduce((s,l)=>s+l.h,0);
+const prixTot=c=>{const h=postes(c).reduce((s,po)=>s+posteH(po),0);return {h,eur:h*reglages().taux}};
+const openPo=new Set();
 function prixNums(c){
-  const t=prixTot(c),d=num(c.devis);
-  return `<div class="big"><div class="card"><b>${hfmt(t.h)}</b><span>de travail</span></div><div class="card okk"><b>${eur(Math.round(t.eur))}</b><span>prix (${nf(reglages().taux,2)} €/h)</span></div></div>
+  const R=reglages(),P=postes(c),t=prixTot(c),d=num(c.devis);
+  return `<div class="card"><ul class="tot">${P.map(po=>{const h=posteH(po);return `<li><span>${esc(po.nom||'Sans nom')}<br><small style="color:var(--mute)">${hfmt(h)}</small></span><b>${eur(h*R.taux)}</b></li>`}).join('')||'<li><span style="color:var(--mute)">Ajoute un poste pour commencer.</span></li>'}
+    <li class="grand"><span>Total de tout<br><small style="color:var(--mute)">${hfmt(t.h)} à ${nf(R.taux,2)} €/h</small></span><b>${eur(Math.round(t.eur))}</b></li></ul></div>
   ${t.eur?`<button class="btn full" id="toDevis">${d&&Math.round(d)===Math.round(t.eur)?'C’est le montant du devis ✓':'Mettre '+eur(Math.round(t.eur))+' comme montant du devis'}</button>`:''}`;
 }
-const lp=(l,R)=>l.h?hfmt(l.h)+' · '+eur(l.h*R.taux):'';
+const lp=(h,R)=>h?hfmt(h)+' · '+eur(h*R.taux):'';
+function posteView(po,R){
+  const L=posteLignes(po),T=L.filter(l=>l.kind!=='u'),U=L.filter(l=>l.kind==='u'),h=posteH(po),pid=esc(po.id);
+  return `<details class="card po" data-po="${pid}" ${openPo.has(po.id)?'open':''}>
+  <summary><span class="pn">${esc(po.nom||'Sans nom')}</span><span class="pt" data-calc="po:${pid}">${h?hfmt(h)+' · <b>'+eur(h*R.taux)+'</b>':'0 €'}</span></summary>
+  <div class="withbtn" style="margin:12px 0 4px"><input class="in" data-pon="${pid}" value="${esc(po.nom)}" aria-label="Nom du poste"><button class="btn danger sm" data-delpo="${pid}">Supprimer</button></div>
+  <h3 class="sub">Au temps (heures estimées)</h3>
+  <ul class="lines">${T.map(l=>`<li><span class="n">${esc(l.nom)}<br><small style="color:var(--mute)" data-calc="pt:${pid}|${esc(l.key)}">${lp(l.h,R)}</small></span>
+    <input class="in hrs" data-pt="${pid}|${esc(l.key)}" value="${l.h?esc(String(l.h).replace('.',',')):''}" inputmode="decimal" placeholder="0 h" aria-label="Heures pour ${esc(l.nom)}">
+    ${l.kind==='x'?`<button class="x" data-delx="${pid}|${esc(l.id)}" aria-label="Supprimer">×</button>`:''}</li>`).join('')}</ul>
+  <form class="withbtn addX" data-po="${pid}" style="margin-top:10px"><input class="in" placeholder="Autre tâche" autocomplete="off" aria-label="Autre tâche"><button class="btn sm">Ajouter</button></form>
+  <h3 class="sub">À l’unité</h3>
+  ${U.map(l=>`<div class="unit"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(l.nom)}</b><span style="font-size:13px;color:var(--mute);white-space:nowrap">${l.min?nf(l.min,0)+' min / couche':'temps à régler en bas'}</span></div>
+    <div class="row" style="margin-top:8px;align-items:center;justify-content:space-between">
+      <div class="step"><button class="sb" data-uq="${pid}|${l.key}" data-d="-1" aria-label="Une de moins">−</button><span><b>${nf(l.q,0)}</b> ${l.q>1?'unités':'unité'}</span><button class="sb" data-uq="${pid}|${l.key}" data-d="1" aria-label="Une de plus">+</button></div>
+      <div class="step"><button class="sb" data-uc="${pid}|${l.key}" data-d="-1" aria-label="Une couche de moins">−</button><span><b>${nf(l.couches,0)}</b> couche${l.couches>1?'s':''}</span><button class="sb" data-uc="${pid}|${l.key}" data-d="1" aria-label="Une couche de plus">+</button></div>
+    </div>${l.h?`<div class="calc" style="margin-top:8px"><span>${hfmt(l.h)}</span><b>${eur(l.h*R.taux)}</b></div>`:''}</div>`).join('')}
+  <div class="calc" style="margin-top:12px;background:var(--grnbg);color:var(--grn)"><span>Total ${esc(po.nom||'du poste')}</span><b data-calc="pot:${pid}">${hfmt(h)} · ${eur(h*R.taux)}</b></div>
+  </details>`;
+}
 function prixView(c){
-  const R=reglages(),L=prixLignes(c);
-  const U=L.filter(l=>l.kind==='u'),T=L.filter(l=>l.kind!=='u');
-  return `<div data-calc="prix">${prixNums(c)}</div>
-  <h2>À l’unité</h2>
-  ${U.map(l=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(l.nom)}</b><span style="font-size:13px;color:var(--mute);white-space:nowrap">${l.min?nf(l.min,0)+' min / couche':'temps à régler en bas'}</span></div>
-    <div class="row" style="margin-top:10px;align-items:center;justify-content:space-between">
-      <div class="step"><button class="sb" data-uq="${l.key}" data-d="-1" aria-label="Une de moins">−</button><span><b>${nf(l.q,0)}</b> ${l.q>1?'unités':'unité'}</span><button class="sb" data-uq="${l.key}" data-d="1" aria-label="Une de plus">+</button></div>
-      <div class="step"><button class="sb" data-uc="${l.key}" data-d="-1" aria-label="Une couche de moins">−</button><span><b>${nf(l.couches,0)}</b> couche${l.couches>1?'s':''}</span><button class="sb" data-uc="${l.key}" data-d="1" aria-label="Une couche de plus">+</button></div>
-    </div>
-    ${l.h?`<div class="calc" style="margin-top:10px"><span>${hfmt(l.h)}</span><b>${eur(l.h*R.taux)}</b></div>`:''}</div>`).join('')}
-  <h2>Au temps (heures estimées)</h2>
-  <div class="card"><ul class="lines">
-  ${T.map(l=>`<li><span class="n">${esc(l.nom)}<br><small style="color:var(--mute)" data-calc="pt:${esc(l.key)}">${lp(l,R)}</small></span>
-    <input class="in hrs" data-pt="${esc(l.key)}" value="${l.h?esc(String(l.h).replace('.',',')):''}" inputmode="decimal" placeholder="0 h" aria-label="Heures pour ${esc(l.nom)}">
-    ${l.kind==='x'?`<button class="x" data-delx="${esc(l.id)}" aria-label="Supprimer">×</button>`:''}</li>`).join('')}
-  </ul>
-  <form id="addX" class="withbtn" style="margin-top:10px"><input class="in" id="xNom" placeholder="Autre tâche (ex. Laque radiateur)" autocomplete="off" aria-label="Autre tâche"><button class="btn">Ajouter</button></form></div>
+  const R=reglages(),P=postes(c);
+  return `<h2>Postes</h2>
+  ${P.map(po=>posteView(po,R)).join('')||'<div class="empty" style="margin-bottom:10px">Fais un prix par poste : plafond, murs, portes…</div>'}
+  <div class="card"><div class="row" style="margin-bottom:8px">${['Plafond','Murs','Portes','Boiseries'].map(n=>`<button class="btn soft sm" data-qpo="${n}">+ ${n}</button>`).join('')}</div>
+  <form id="addPo" class="withbtn"><input class="in" id="poNom" placeholder="Autre poste (ex. Cage d’escalier)" autocomplete="off" aria-label="Nouveau poste"><button class="btn">Ajouter</button></form></div>
+  <h2>Total</h2>
+  <div data-calc="prix">${prixNums(c)}</div>
   <h2>Mes tarifs</h2>
   <div class="card">
     <label class="f"><span>Taux horaire (€ / heure)</span><input data-rg="taux" value="${esc(String(R.taux).replace('.',','))}" inputmode="decimal"></label>
@@ -420,6 +452,7 @@ function prixView(c){
     <form id="addU" class="withbtn" style="margin-top:10px"><input class="in" id="uNom" placeholder="Nouvel élément (ex. Fenêtre, radiateur)" autocomplete="off" aria-label="Nouvel élément"><button class="btn">Ajouter</button></form>
   </div>`;
 }
+const findPo=(c,pid)=>ensurePostes(c).find(p=>p.id===pid);
 
 function photosView(c){
   const P=c.photos||[];
@@ -485,9 +518,11 @@ $('view').addEventListener('click',async e=>{
   if(d.delh){patch(id,c=>{c.heures=c.heures.filter(h=>h.id!==d.delh)});return}
   if(d.delpay){patch(id,c=>{c.paiements=c.paiements.filter(p=>p.id!==d.delpay)});return}
   if(b.id==='toCamion'){toCamion(id,b);return}
-  if(d.uq||d.uc){const k=d.uq||d.uc,dd=+d.d;patch(id,c=>{c.prix=c.prix||{};const U=c.prix.unites=c.prix.unites||{};const q=U[k]=U[k]||{q:0,couches:2};if(d.uq)q.q=Math.max(0,num(q.q)+dd);else q.couches=Math.max(1,num(q.couches==null?2:q.couches)+dd)});return}
+  if(d.uq||d.uc){const [pid,k]=(d.uq||d.uc).split('|'),dd=+d.d;openPo.add(pid);patch(id,c=>{const po=findPo(c,pid);if(!po)return;const U=po.unites=po.unites||{};const q=U[k]=U[k]||{q:0,couches:2};if(d.uq)q.q=Math.max(0,num(q.q)+dd);else q.couches=Math.max(1,num(q.couches==null?2:q.couches)+dd)});return}
+  if(d.qpo){addPoste(id,d.qpo);return}
+  if(d.delpo){const c0=get(id),po=postes(c0).find(p=>p.id===d.delpo);if(!confirm('Supprimer le poste « '+(po&&po.nom||'')+' » ?'))return;patch(id,c=>{const P=ensurePostes(c);c.prix.postes=P.filter(p=>p.id!==d.delpo)});return}
   if(b.id==='toDevis'){const t=prixTot(get(id));patch(id,c=>{c.devis=Math.round(t.eur)});flash('Devis : '+eur(Math.round(t.eur)));return}
-  if(d.delx){patch(id,c=>{c.prix.extra=c.prix.extra.filter(x=>x.id!==d.delx)});return}
+  if(d.delx){const [pid,xid]=d.delx.split('|');patch(id,c=>{const po=findPo(c,pid);if(po)po.extra=(po.extra||[]).filter(x=>x.id!==xid)});return}
   if(d.delu){const R=reglages(),u=R.unites.find(x=>x.id===d.delu);if(!confirm('Retirer « '+(u&&u.nom)+' » de tes tarifs ?'))return;saveReg(r=>{r.unites=r.unites.filter(x=>x.id!==d.delu)});return}
   if(d.addph){addTag=d.addph;$('file').click();return}
   if(d.ph){viewer(id,d.ph);return}
@@ -498,23 +533,27 @@ function fieldSave(el){
   const v=el.value;
   patch(id,c=>{const parts=f.split('.');if(parts.length===1)c[f]=v;else{const p=(c[parts[0]]||[]).find(x=>x.id===parts[1]);if(p)p[parts[2]]=v}},true);
 }
+function addPoste(id,nom){const pid=uid('po');openPo.add(pid);patch(id,c=>{ensurePostes(c).push({id:pid,nom,temps:{},extra:[],unites:{}})});setTimeout(()=>{const el=document.querySelector('[data-po="'+pid+'"]');if(el)el.scrollIntoView({block:'start',behavior:'smooth'})},60)}
 function priceSave(el){
   const id=route().id,d=el.dataset,v=el.value;
-  if(d.pt){patch(id,c=>{c.prix=c.prix||{};if(d.pt.startsWith('t:')){(c.prix.temps=c.prix.temps||{})[d.pt.slice(2)]=v}else{const x=(c.prix.extra||[]).find(x=>'x:'+x.id===d.pt);if(x)x.h=v}},true)}
+  if(d.pt){const [pid,key]=d.pt.split('|');patch(id,c=>{const po=findPo(c,pid);if(!po)return;if(key.startsWith('t:')){(po.temps=po.temps||{})[key.slice(2)]=v}else{const x=(po.extra||[]).find(x=>'x:'+x.id===key);if(x)x.h=v}},true)}
+  else if(d.pon){patch(id,c=>{const po=findPo(c,d.pon);if(po)po.nom=v},true)}
   else if(d.rg){saveReg(r=>{r.taux=num(v)||0},true)}
   else if(d.rgn){saveReg(r=>{const u=r.unites.find(x=>x.id===d.rgn);if(u)u.nom=v},true)}
   else if(d.rgm){saveReg(r=>{const u=r.unites.find(x=>x.id===d.rgm);if(u)u.min=v},true)}
 }
 const pendP=new Set();let pT=null;
 const flushP=()=>{clearTimeout(pT);pendP.forEach(el=>priceSave(el));pendP.clear()};
-$('view').addEventListener('input',e=>{const t=e.target.dataset;if(t.pt||t.rg||t.rgn||t.rgm){pendP.add(e.target);clearTimeout(pT);pT=setTimeout(flushP,300)}});
-$('view').addEventListener('change',e=>{const t=e.target.dataset;if(t.pt||t.rg){flushP()}if(t.rgm||t.rgn){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}});
+$('view').addEventListener('input',e=>{const t=e.target.dataset;if(t.pt||t.pon||t.rg||t.rgn||t.rgm){pendP.add(e.target);clearTimeout(pT);pT=setTimeout(flushP,300)}});
+$('view').addEventListener('change',e=>{const t=e.target.dataset;if(t.pt||t.rg){flushP()}if(t.pon){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}if(t.rgm||t.rgn){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}});
 $('view').addEventListener('input',e=>{if(e.target.dataset.f){const el=e.target;clearTimeout(saveT);saveT=setTimeout(()=>fieldSave(el),350)}});
 $('view').addEventListener('change',e=>{if(e.target.dataset.f){clearTimeout(saveT);fieldSave(e.target);if(['tel','adresse','debut'].includes(e.target.dataset.f))setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}});
+$('view').addEventListener('toggle',e=>{const p=e.target;if(p.dataset&&p.dataset.po&&p.tagName==='DETAILS'){p.open?openPo.add(p.dataset.po):openPo.delete(p.dataset.po)}},true);
 $('view').addEventListener('submit',e=>{
   e.preventDefault();const id=route().id,f=e.target;
   if(f.id==='addM'){const n=$('mNom').value.trim();if(!n)return;patch(id,c=>{(c.materiel=c.materiel||[]).push({id:uid('m'),nom:n,sent:false})});setTimeout(()=>$('mNom')&&$('mNom').focus(),30)}
-  else if(f.id==='addX'){const n=$('xNom').value.trim();if(!n)return;patch(id,c=>{c.prix=c.prix||{};(c.prix.extra=c.prix.extra||[]).push({id:uid('x'),nom:n,h:''})})}
+  else if(f.classList.contains('addX')){const n=f.querySelector('input').value.trim(),pid=f.dataset.po;if(!n)return;openPo.add(pid);patch(id,c=>{const po=findPo(c,pid);if(po)(po.extra=po.extra||[]).push({id:uid('x'),nom:n,h:''})})}
+  else if(f.id==='addPo'){const n=$('poNom').value.trim();if(!n)return;addPoste(id,n)}
   else if(f.id==='addU'){const n=$('uNom').value.trim();if(!n)return;saveReg(r=>{r.unites.push({id:uid('u_'),nom:n,min:''})})}
   else if(f.id==='addH'){const h=num($('hH').value);if(!h)return;patch(id,c=>{(c.heures=c.heures||[]).push({id:uid('h'),date:$('hD').value||today(),h,note:$('hN').value.trim()});if(c.etat==='avenir')c.etat='encours'});flash(hfmt(h)+' ajoutées')}
   else if(f.id==='addPay'){const m=num($('pM').value);if(!m)return;patch(id,c=>{(c.paiements=c.paiements||[]).push({id:uid('pay'),date:$('pD').value||today(),montant:m,type:$('pT').value})});flash(eur(m)+' enregistré')}
