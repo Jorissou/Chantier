@@ -400,8 +400,8 @@ const UNITES=['','L','pot','kg','sac','m','m²','rouleau','pièce','tube','boît
 const FUT125='fût 12,5 L',FUT3='fût 3 L',POT075='pot 0,75 L';
 const COND=[[/halomat/i,[FUT125]],[/halovelours/i,[FUT125,FUT3,POT075]],[/h[ée]liolac/i,[FUT3,POT075]],[/impression/i,[FUT125,FUT3,POT075]]];
 const condOf=nom=>{const m=COND.find(([r])=>r.test(nom||''));return m?m[1]:null};
-const unitOpts=f=>condOf(f.nom)||['',FUT125,FUT3,POT075];
-const litresOf=f=>{const q=num(f.qte),u=f.unite||'';const m=u.match(/([\d,]+)\s*L$/);return m&&q?q*num(m[1]):0};
+const unitOpts=f=>[...(condOf(f.nom)||['',FUT125,FUT3,POT075]),'L'];
+const litresOf=f=>{const q=num(f.qte),u=f.unite||'';if(u==='L')return 0;const m=u.match(/([\d,]+)\s*L$/);return m&&q?q*num(m[1]):0};
 // anciens « matériel à prévoir » : ils deviennent des fournitures
 const fourn=c=>Array.isArray(c.fournitures)?c.fournitures:(c.materiel||[]).map(m=>({id:m.id,nom:m.nom,qte:'',unite:'',ok:false,sent:!!m.sent}));
 const ensureF=c=>{if(!Array.isArray(c.fournitures)){c.fournitures=fourn(c);delete c.materiel}return c.fournitures};
@@ -413,7 +413,7 @@ function fournituresView(c){
     <input class="in fn" data-ff="${esc(f.id)}|nom" value="${esc(f.nom)}" aria-label="Fourniture">
     <button class="x" data-delf="${esc(f.id)}" aria-label="Retirer ${esc(f.nom)}">×</button>
     <div class="qu"><span>Quantité</span><input class="in fq" data-ff="${esc(f.id)}|qte" value="${esc(String(f.qte??'').replace('.',','))}" inputmode="decimal" placeholder="0" aria-label="Quantité">
-    <select class="in fu" data-ff="${esc(f.id)}|unite" aria-label="Unité">${unitOpts(f).map(u=>`<option value="${esc(u)}" ${u===(f.unite||'')?'selected':''}>${esc(u||'unité')}</option>`).join('')}</select></div>
+    <select class="in fu" data-ff="${esc(f.id)}|unite" aria-label="Unité">${unitOpts(f).map(u=>`<option value="${esc(u)}" ${u===(f.unite||'')?'selected':''}>${esc(u==='L'?'litres':(u||'unité'))}</option>`).join('')}</select></div>
     ${litresOf(f)?`<div class="lt" data-calc="lt:${esc(f.id)}">soit ${nf(litresOf(f),2)} L</div>`:`<div class="lt" data-calc="lt:${esc(f.id)}"></div>`}</li>`).join('')}</ul></div>`
   :'<div class="empty" style="margin-bottom:10px">Note ici ce qu’il faut pour le chantier, avec les quantités.</div>'}
   <div class="card">
