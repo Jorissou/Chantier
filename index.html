@@ -39,7 +39,7 @@ h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 .tabs button{border:0;background:none;border-radius:14px;font-weight:600;font-size:13px;color:var(--mute);min-height:40px;padding:6px 2px;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:background .2s,color .2s,transform .15s;overflow:hidden;text-overflow:ellipsis}
 .tabs button:active{transform:scale(.96)}
 .tabs button[aria-pressed=true]{background:var(--accbg);color:var(--acc)}
-.tabs.nav button{min-height:54px;font-size:11.5px;letter-spacing:.01em}
+.tabs.nav button{min-height:54px;font-size:11px;letter-spacing:0}
 .tabs.nav button span{max-width:100%;white-space:normal;text-align:center;line-height:1.1}
 .tabs svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .tabs button[aria-pressed=true] svg{stroke-width:2.2}
@@ -145,6 +145,18 @@ h2{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
 .unit{border-top:1px solid var(--line);padding:10px 0}
 .tot li.grand{border-top:2px solid var(--ink);margin-top:4px;padding-top:10px;font-size:17px;font-weight:700}
 .tot li.grand b{color:var(--grn);font-size:20px}
+.four{list-style:none;margin:0;padding:0}
+.four li{display:grid;grid-template-columns:30px 1fr 38px;align-items:center;gap:6px 8px;padding:10px 0;border-top:1px solid var(--line)}
+.four .qu{grid-column:2;display:flex;align-items:center;gap:6px}
+.four .qu span{font-size:13px;color:var(--mute);flex:1}
+.four li:first-child{border-top:0}
+.four .fn{flex:1;min-width:0;padding:9px 10px}
+.four .fq{width:70px;flex:none;text-align:right;padding:8px 10px}
+.four .fu{width:96px;flex:none;padding:8px 6px}
+.four li.ok .qu{opacity:.55}
+.four li.ok .fn{text-decoration:line-through;color:var(--mute)}
+.chk{flex:none;width:30px;height:30px;border-radius:9px;border:2px solid var(--line);background:var(--card);color:#fff;font-weight:800;font-size:15px;line-height:1}
+.chk[aria-pressed=true]{background:var(--grn);border-color:var(--grn)}
 .step{display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:12px;padding:3px}
 .step span{min-width:84px;text-align:center;font-size:14px}
 .sb{border:0;background:var(--card);width:40px;height:38px;border-radius:10px;font-size:20px;font-weight:700;color:var(--acc);box-shadow:0 1px 2px rgba(0,0,0,.06)}
@@ -304,6 +316,7 @@ pieces:'<rect x="4" y="4" width="13" height="6" rx="1.5"/><path d="M17 7h2.5v5.5
 prix:'<path d="M17 6.5A6.5 6.5 0 1 0 17 17.5"/><path d="M4.5 10.5h9M4.5 13.5h9"/>',
 photos:'<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.3"/>',
 heures:'<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
+fournitures:'<path d="M7 8h10l-1 11.5a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 19.5z"/><path d="M7 8l1.5-3h7L17 8"/><path d="M10 12.5h4"/>',
 argent:'<path d="M5 7.5A1.5 1.5 0 0 1 6.5 6H17v3"/><path d="M5 7.5v10A1.5 1.5 0 0 0 6.5 19h12a1.5 1.5 0 0 0 1.5-1.5V10.5A1.5 1.5 0 0 0 18.5 9H6.5A1.5 1.5 0 0 1 5 7.5z"/><circle cx="16" cy="14" r="1.2"/>'};
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
 function setTabs(h){if($('tabs').innerHTML!==h)$('tabs').innerHTML=h}
@@ -318,7 +331,7 @@ function renderHead(){
     $('title').textContent=c.nom||'Chantier sans nom';
     const bits=[c.client,c.debut&&('du '+dfmt(c.debut)+(c.fin?' au '+dfmt(c.fin):''))].filter(Boolean);
     $('sum').innerHTML=`<span class="pill p-${esc(c.etat||'avenir')}">${ETATS[c.etat||'avenir']}</span> ${esc(bits.join(' · '))}${syncErr?' · '+esc(syncErr):''}`;
-    const T=[['fiche','Fiche'],['pieces','Pièces & prix'],['photos','Photos'],['heures','Heures'],['argent','Argent']];
+    const T=[['fiche','Fiche'],['pieces','Pièces & prix'],['fournitures','Fourni­tures'],['photos','Photos'],['heures','Heures'],['argent','Argent']];
     $('tabs').className='tabs nav';
     setTabs(T.map(([k,l])=>`<button data-t="${k}" aria-pressed="${r.tab===k}"${r.tab===k?' aria-current="page"':''}>${ico(k)}<span>${l}</span></button>`).join(''));
   }else{
@@ -338,7 +351,7 @@ function render(){
   const r=route(),c=r.id&&get(r.id);
   if(r.id&&!c&&store.pulledOnce){go(null);return}
   if(!c){$('view').innerHTML=listView();return}
-  const v={fiche:ficheView,pieces:prixView,prix:prixView,photos:photosView,heures:heuresView,argent:argentView}[r.tab]||ficheView;
+  const v={fiche:ficheView,pieces:prixView,prix:prixView,fournitures:fournituresView,photos:photosView,heures:heuresView,argent:argentView}[r.tab]||ficheView;
   $('view').innerHTML=v(c,r.id);
   if(r.tab==='photos')loadThumbs(c);
 }
@@ -380,13 +393,26 @@ function ficheView(c,id){
   <div class="row" style="margin-top:28px"><button class="btn danger" id="delCh">Supprimer le chantier</button></div>`;
 }
 
-function materielHtml(c){const M=c.materiel||[];
-  return `<h2><span>Matériel à prévoir</span><span>${M.length||''}</span></h2>
+/* ---------- fournitures ---------- */
+const UNITES=['','L','pot','kg','sac','m','m²','rouleau','pièce','tube','boîte','lot'];
+// anciens « matériel à prévoir » : ils deviennent des fournitures
+const fourn=c=>Array.isArray(c.fournitures)?c.fournitures:(c.materiel||[]).map(m=>({id:m.id,nom:m.nom,qte:'',unite:'',ok:false,sent:!!m.sent}));
+const ensureF=c=>{if(!Array.isArray(c.fournitures)){c.fournitures=fourn(c);delete c.materiel}return c.fournitures};
+function fournituresView(c){
+  const F=fourn(c),reste=F.filter(f=>!f.ok).length;
+  return `<h2><span>Fournitures</span><span>${F.length?(reste?reste+' à prendre':'Tout est prêt ✓'):''}</span></h2>
+  ${F.length?`<div class="card"><ul class="four">${F.map(f=>`<li class="${f.ok?'ok':''}">
+    <button class="chk" data-fok="${esc(f.id)}" aria-pressed="${!!f.ok}" aria-label="${f.ok?'Pas encore pris':'Pris'} : ${esc(f.nom)}">${f.ok?'✓':''}</button>
+    <input class="in fn" data-ff="${esc(f.id)}|nom" value="${esc(f.nom)}" aria-label="Fourniture">
+    <button class="x" data-delf="${esc(f.id)}" aria-label="Retirer ${esc(f.nom)}">×</button>
+    <div class="qu"><span>Quantité</span><input class="in fq" data-ff="${esc(f.id)}|qte" value="${esc(String(f.qte??'').replace('.',','))}" inputmode="decimal" placeholder="0" aria-label="Quantité">
+    <select class="in fu" data-ff="${esc(f.id)}|unite" aria-label="Unité">${UNITES.map(u=>`<option value="${u}" ${u===(f.unite||'')?'selected':''}>${u||'unité'}</option>`).join('')}</select></div></li>`).join('')}</ul></div>`
+  :'<div class="empty" style="margin-bottom:10px">Note ici ce qu’il faut pour le chantier, avec les quantités.</div>'}
   <div class="card">
-    ${M.length?`<ul class="mat">${M.map(m=>`<li class="${m.sent?'sent':''}"><span>${esc(m.nom)}</span>${m.sent?'<i class="tag" style="font-style:normal">Dans le camion</i>':''}<button class="x" data-delm="${esc(m.id)}" aria-label="Retirer ${esc(m.nom)}">×</button></li>`).join('')}</ul>`:''}
-    <form id="addM" class="withbtn"><input class="in" id="mNom" placeholder="ex. Bande cache, enduit, bâche…" autocomplete="off" aria-label="Matériel à prévoir"><button class="btn">Ajouter</button></form>
-    ${M.some(m=>!m.sent)?`<button class="btn full" id="toCamion" style="margin-top:10px">Envoyer au camion (${M.filter(m=>!m.sent).length})</button><p style="margin:6px 2px 0;font-size:13px;color:var(--mute)">Ce qui manque passe dans « À racheter » de ton appli Camion.</p>`:''}
-  </div>`;
+    <div class="row" style="margin-bottom:8px">${['Peinture','Sous-couche','Enduit','Toile de verre','Bande à joint','Bâche','Adhésif','Rouleaux','Acrylique'].map(n=>`<button class="btn soft sm" data-qf="${n}">+ ${n}</button>`).join('')}</div>
+    <form id="addF" class="withbtn"><input class="in" id="fNom" placeholder="Autre fourniture" autocomplete="off" aria-label="Nouvelle fourniture"><button class="btn">Ajouter</button></form>
+  </div>
+  ${F.some(f=>!f.ok&&!f.sent)?`<button class="btn soft full" id="toCamion" style="margin-top:4px">Envoyer ce qui manque au camion</button><p style="margin:6px 4px 0;font-size:13px;color:var(--mute)">Les fournitures pas encore prises passent dans « À racheter » de ton appli Camion.</p>`:''}`;
 }
 function refreshCalc(){
   const r=route(),c=r.id&&get(r.id);if(!c)return;
@@ -463,7 +489,7 @@ function prixView(c){
   <form id="addPo" class="withbtn"><input class="in" id="poNom" placeholder="Autre (ex. Cage d’escalier)" autocomplete="off" aria-label="Nouvelle pièce"><button class="btn">Ajouter</button></form></div>
   <h2>Total</h2>
   <div data-calc="prix">${prixNums(c)}</div>
-  ${materielHtml(c)}
+
   <h2>Mes tarifs</h2>
   <div class="card">
     <label class="f"><span>Taux horaire (€ / heure)</span><input data-rg="taux" value="${esc(String(R.taux).replace('.',','))}" inputmode="decimal"></label>
@@ -534,7 +560,9 @@ $('view').addEventListener('click',async e=>{
     del(id);go(null);flash('Chantier supprimé');return}
   if(false){patch(id,c=>{(c.pieces=c.pieces||[]).push({id:uid('p'),nom:'',m2:'',couches:2,produit:'',teinte:'',rendement:10})});setTimeout(()=>{const l=[...document.querySelectorAll('.pc .hd input')].pop();if(l)l.focus()},40);return}
   if(d.delp){patch(id,c=>{c.pieces=c.pieces.filter(p=>p.id!==d.delp)});return}
-  if(d.delm){patch(id,c=>{c.materiel=c.materiel.filter(m=>m.id!==d.delm)});return}
+  if(d.delf){patch(id,c=>{c.fournitures=ensureF(c).filter(f=>f.id!==d.delf)});return}
+  if(d.fok){patch(id,c=>{const f=ensureF(c).find(x=>x.id===d.fok);if(f)f.ok=!f.ok});return}
+  if(d.qf){addF(id,d.qf);return}
   if(d.delh){patch(id,c=>{c.heures=c.heures.filter(h=>h.id!==d.delh)});return}
   if(d.delpay){patch(id,c=>{c.paiements=c.paiements.filter(p=>p.id!==d.delpay)});return}
   if(b.id==='toCamion'){toCamion(id,b);return}
@@ -558,6 +586,7 @@ function priceSave(el){
   const id=route().id,d=el.dataset,v=el.value;
   if(d.pt){const [pid,key]=d.pt.split('|');patch(id,c=>{const po=findPo(c,pid);if(!po)return;if(key.startsWith('t:')){(po.temps=po.temps||{})[key.slice(2)]=v}else{const x=(po.extra||[]).find(x=>'x:'+x.id===key);if(x)x.h=v}},true)}
   else if(d.pop){const [pid,f]=d.pop.split('|');patch(id,c=>{const po=findPo(c,pid);if(po)po[f]=v},true)}
+  else if(d.ff){const [fid,k]=d.ff.split('|');patch(id,c=>{const f=ensureF(c).find(x=>x.id===fid);if(f)f[k]=v},true)}
   else if(d.pon){patch(id,c=>{const po=findPo(c,d.pon);if(po)po.nom=v},true)}
   else if(d.rg){saveReg(r=>{r.taux=num(v)||0},true)}
   else if(d.rgn){saveReg(r=>{const u=r.unites.find(x=>x.id===d.rgn);if(u)u.nom=v},true)}
@@ -565,14 +594,14 @@ function priceSave(el){
 }
 const pendP=new Set();let pT=null;
 const flushP=()=>{clearTimeout(pT);pendP.forEach(el=>priceSave(el));pendP.clear()};
-$('view').addEventListener('input',e=>{const t=e.target.dataset;if(t.pt||t.pon||t.pop||t.rg||t.rgn||t.rgm){pendP.add(e.target);clearTimeout(pT);pT=setTimeout(flushP,300)}});
-$('view').addEventListener('change',e=>{const t=e.target.dataset;if(t.pt||t.rg){flushP()}if(t.pop){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}if(t.pon){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}if(t.rgm||t.rgn){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}});
+$('view').addEventListener('input',e=>{const t=e.target.dataset;if(t.pt||t.pon||t.pop||t.ff||t.rg||t.rgn||t.rgm){pendP.add(e.target);clearTimeout(pT);pT=setTimeout(flushP,300)}});
+$('view').addEventListener('change',e=>{const t=e.target.dataset;if(t.pt||t.rg||t.ff){flushP()}if(t.pop){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}if(t.pon){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}if(t.rgm||t.rgn){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}});
 $('view').addEventListener('input',e=>{if(e.target.dataset.f){const el=e.target;clearTimeout(saveT);saveT=setTimeout(()=>fieldSave(el),350)}});
 $('view').addEventListener('change',e=>{if(e.target.dataset.f){clearTimeout(saveT);fieldSave(e.target);if(['tel','adresse','debut'].includes(e.target.dataset.f))setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}});
 $('view').addEventListener('toggle',e=>{const p=e.target;if(p.dataset&&p.dataset.po&&p.tagName==='DETAILS'){p.open?openPo.add(p.dataset.po):openPo.delete(p.dataset.po)}},true);
 $('view').addEventListener('submit',e=>{
   e.preventDefault();const id=route().id,f=e.target;
-  if(f.id==='addM'){const n=$('mNom').value.trim();if(!n)return;patch(id,c=>{(c.materiel=c.materiel||[]).push({id:uid('m'),nom:n,sent:false})});setTimeout(()=>$('mNom')&&$('mNom').focus(),30)}
+  if(f.id==='addF'){const n=$('fNom').value.trim();if(!n)return;addF(id,n);setTimeout(()=>$('fNom')&&$('fNom').focus(),30)}
   else if(f.classList.contains('addX')){const n=f.querySelector('input').value.trim(),pid=f.dataset.po;if(!n)return;openPo.add(pid);patch(id,c=>{const po=findPo(c,pid);if(po)(po.extra=po.extra||[]).push({id:uid('x'),nom:n,h:''})})}
   else if(f.id==='addPo'){const n=$('poNom').value.trim();if(!n)return;addPoste(id,n)}
   else if(f.id==='addU'){const n=$('uNom').value.trim();if(!n)return;saveReg(r=>{r.unites.push({id:uid('u_'),nom:n,min:''})})}
@@ -596,8 +625,9 @@ function agenda(c){
 }
 
 /* ---------- lien avec l'appli Camion ---------- */
+function addF(id,nom){const fid=uid('f');patch(id,c=>{ensureF(c).push({id:fid,nom,qte:'',unite:/peinture|sous-couche/i.test(nom)?'L':'',ok:false})});setTimeout(()=>{const q=document.querySelector('[data-ff="'+fid+'|qte"]');if(q)q.focus()},40)}
 async function toCamion(id,btn){
-  const c=get(id),todo=(c.materiel||[]).filter(m=>!m.sent);if(!todo.length)return;
+  const c=get(id),todo=fourn(c).filter(m=>!m.ok&&!m.sent);if(!todo.length)return;
   if(navigator.onLine===false){flash('Pas de connexion : réessaie plus tard.');return}
   btn.disabled=true;
   try{
@@ -616,7 +646,7 @@ async function toCamion(id,btn){
       out.push({user_id:session.user.id,coll:'camion',id:uid('i'),data:{name:m.nom,cat:'conso',qty:0,order:++order},updated_at:stamp,deleted:false});
     }
     if(out.length)await api('budget_docs?on_conflict=user_id,coll,id','POST',out,{Prefer:'resolution=merge-duplicates,return=minimal'});
-    patch(id,x=>{x.materiel.forEach(m=>{if(todo.some(t=>t.id===m.id))m.sent=true})});
+    patch(id,x=>{ensureF(x).forEach(m=>{if(todo.some(t=>t.id===m.id))m.sent=true})});
     flash(out.length?`${out.length} article${out.length>1?'s':''} ajouté${out.length>1?'s':''} à racheter dans Camion`+(deja.length?` · déjà dans le camion : ${deja.join(', ')}`:''):(deja.length?`Déjà dans le camion : ${deja.join(', ')}`:'Déjà dans « À racheter » de Camion'));
   }catch(err){flash('Envoi impossible : '+niceErr(err.message))}
   btn.disabled=false;
