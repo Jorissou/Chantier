@@ -147,6 +147,7 @@ h2{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
 .tot li.grand b{color:var(--grn);font-size:20px}
 .four{list-style:none;margin:0;padding:0}
 .four li{display:grid;grid-template-columns:30px 1fr 38px;align-items:center;gap:6px 8px;padding:10px 0;border-top:1px solid var(--line)}
+.four .ft{grid-column:2;padding:8px 10px;font-size:15px}
 .four .qu{grid-column:2;display:flex;align-items:center;gap:6px}
 .four .qu span{font-size:13px;color:var(--mute);flex:1}
 .four li:first-child{border-top:0}
@@ -155,7 +156,7 @@ h2{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
 .four .fu{width:118px;flex:none;padding:8px 6px}
 .four .lt{grid-column:2;font-size:12.5px;color:var(--acc);text-align:right;margin-top:-2px}
 .four .lt:empty{display:none}
-.four li.ok .qu{opacity:.55}
+.four li.ok .qu,.four li.ok .ft{opacity:.55}
 .four li.ok .fn{text-decoration:line-through;color:var(--mute)}
 .chk{flex:none;width:30px;height:30px;border-radius:9px;border:2px solid var(--line);background:var(--card);color:#fff;font-weight:800;font-size:15px;line-height:1}
 .chk[aria-pressed=true]{background:var(--grn);border-color:var(--grn)}
@@ -415,7 +416,8 @@ function fournituresView(c){
     <button class="chk" data-fok="${esc(f.id)}" aria-pressed="${!!f.ok}" aria-label="${f.ok?'Pas encore pris':'Pris'} : ${esc(f.nom)}">${f.ok?'✓':''}</button>
     <input class="in fn" data-ff="${esc(f.id)}|nom" value="${esc(f.nom)}" aria-label="Fourniture">
     <button class="x" data-delf="${esc(f.id)}" aria-label="Retirer ${esc(f.nom)}">×</button>
-    <div class="qu"><span>Quantité</span><input class="in fq" data-ff="${esc(f.id)}|qte" value="${esc(String(f.qte??'').replace('.',','))}" inputmode="decimal" placeholder="0" aria-label="Quantité">
+    <input class="in ft" data-ff="${esc(f.id)}|teinte" value="${esc(f.teinte||'')}" placeholder="Teinte (ex. Blanc, RAL 9010)" aria-label="Teinte de ${esc(f.nom)}">
+    <div class="qu"><span>Qté</span><input class="in fq" data-ff="${esc(f.id)}|qte" value="${esc(String(f.qte??'').replace('.',','))}" inputmode="decimal" placeholder="0" aria-label="Quantité">
     <select class="in fu" data-ff="${esc(f.id)}|unite" aria-label="Unité">${unitOpts(f).map(u=>`<option value="${esc(u)}" ${u===(f.unite||'')?'selected':''}>${esc(u==='L'?'litres':(u||'unité'))}</option>`).join('')}</select></div>
     ${litresOf(f)?`<div class="lt" data-calc="lt:${esc(f.id)}">soit ${nf(litresOf(f),2)} L</div>`:`<div class="lt" data-calc="lt:${esc(f.id)}"></div>`}</li>`).join('')}</ul></div>`
   :'<div class="empty" style="margin-bottom:10px">Note ici ce qu’il faut pour le chantier, avec les quantités.</div>'}
@@ -481,9 +483,9 @@ const lp=(h,R)=>h?hfmt(h)+' · '+eur(h*R.taux):'';
 function posteView(po,R){
   const L=posteLignes(po),T=L.filter(l=>l.kind!=='u'),U=L.filter(l=>l.kind==='u'),h=posteH(po),pid=esc(po.id);
   return `<details class="card po" data-po="${pid}" ${openPo.has(po.id)?'open':''}>
-  <summary><span class="pn">${esc(po.nom||'Sans nom')}${po.produit||po.teinte?`<small class="pp">${esc([po.produit,po.teinte].filter(Boolean).join(' · '))}</small>`:''}</span><span class="pt" data-calc="po:${pid}">${h?hfmt(h)+' · <b>'+eur(h*R.taux)+'</b>':'0 €'}</span></summary>
+  <summary><span class="pn">${esc(po.nom||'Sans nom')}</span><span class="pt" data-calc="po:${pid}">${h?hfmt(h)+' · <b>'+eur(h*R.taux)+'</b>':'0 €'}</span></summary>
   <div class="withbtn" style="margin:12px 0 10px"><input class="in" data-pon="${pid}" value="${esc(po.nom)}" aria-label="Nom de la pièce"><button class="btn danger sm" data-delpo="${pid}">Supprimer</button></div>
-  <div class="two"><label class="f"><span>Peinture</span><input data-pop="${pid}|produit" value="${esc(po.produit||'')}" placeholder="ex. Halomat"></label><label class="f"><span>Teinte / réf.</span><input data-pop="${pid}|teinte" value="${esc(po.teinte||'')}" placeholder="ex. Blanc RAL 9010"></label></div>
+
   <h3 class="sub">Au temps (heures estimées)</h3>
   <ul class="lines">${T.map(l=>`<li><span class="n">${esc(l.nom)}<br><small style="color:var(--mute)" data-calc="pt:${pid}|${esc(l.key)}">${lp(l.h,R)}</small></span>
     <input class="in hrs" data-pt="${pid}|${esc(l.key)}" value="${l.h?esc(String(l.h).replace('.',',')):''}" inputmode="decimal" placeholder="0 h" aria-label="Heures pour ${esc(l.nom)}">
@@ -658,7 +660,7 @@ function agenda(c){
 }
 
 /* ---------- lien avec l'appli Camion ---------- */
-function addF(id,nom){const fid=uid('f');patch(id,c=>{ensureF(c).push({id:fid,nom,qte:'',unite:(condOf(nom)||[''])[0],ok:false})});setTimeout(()=>{const q=document.querySelector('[data-ff="'+fid+'|qte"]');if(q)q.focus()},40)}
+function addF(id,nom){const fid=uid('f');patch(id,c=>{ensureF(c).push({id:fid,nom,teinte:/halomat/i.test(nom)?'Blanc':'',qte:'',unite:(condOf(nom)||[''])[0],ok:false})});setTimeout(()=>{const q=document.querySelector('[data-ff="'+fid+'|qte"]');if(q)q.focus()},40)}
 async function toCamion(id,btn){
   const c=get(id),todo=fourn(c).filter(m=>!m.ok&&!m.sent);if(!todo.length)return;
   if(navigator.onLine===false){flash('Pas de connexion : réessaie plus tard.');return}
