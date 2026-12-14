@@ -391,6 +391,7 @@ function ficheView(c,id){
   <div class="row" style="margin-top:4px">
     <button class="btn soft" id="agenda" ${c.debut?'':'disabled'}>Ajouter à l’agenda Google</button>
   </div>
+  <div class="card" id="agendaWeeks" hidden style="margin-top:10px"></div>
   ${c.debut?'':'<p class="msg" style="color:var(--mute)">Mets une date de début pour l’ajouter à l’agenda.</p>'}
   <div class="row" style="margin-top:28px"><button class="btn danger" id="delCh">Supprimer le chantier</button></div>`;
 }
@@ -558,6 +559,7 @@ $('newCh').onclick=()=>{
 };
 $('view').addEventListener('click',async e=>{
   const open=e.target.closest('[data-open]');if(open){go(open.dataset.open);return}
+  const wk=e.target.closest('a.wk');if(wk){wk.style.opacity=.55;const t=wk.querySelector('span:last-child');if(t)t.textContent='✓';return}
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='logout'){saveSession(null);render();return}
   const id=route().id,d=b.dataset;
@@ -619,18 +621,30 @@ $('view').addEventListener('submit',e=>{
 });
 
 /* ---------- agenda Google ---------- */
-function agenda(c){
-  // un événement « journée entière » répété du lundi au vendredi, sans samedi ni dimanche
-  const ymd=d=>d.toISOString().slice(0,10).replace(/-/g,'');
-  const D=s=>new Date(s+'T12:00:00');
-  const start=D(c.debut),end=D(c.fin||c.debut);
-  while(start.getDay()===0||start.getDay()===6)start.setDate(start.getDate()+1);
-  const first=start<=end?start:D(c.debut);
-  const next=new Date(first);next.setDate(next.getDate()+1);
+// Google Agenda : un événement par semaine de travail (lundi → vendredi), sans les week-ends
+function semaines(c){
+  const D=x=>new Date(x+'T12:00:00'),iso=d=>d.toISOString().slice(0,10);
+  const d=D(c.debut),end=D(c.fin&&c.fin>=c.debut?c.fin:c.debut),out=[];let cur=null;
+  for(let i=0;d<=end&&i<400;i++,d.setDate(d.getDate()+1)){
+    const we=d.getDay()===0||d.getDay()===6;
+    if(we){cur=null;continue}
+    if(!cur){cur={a:iso(d),b:iso(d)};out.push(cur)}else cur.b=iso(d);
+  }
+  return out.length?out:[{a:c.debut,b:c.debut}];
+}
+function agendaUrl(c,w){
+  const ymd=s=>s.replace(/-/g,'');
+  const nx=new Date(w.b+'T12:00:00');nx.setDate(nx.getDate()+1);
   const details=[c.client&&('Client : '+c.client),c.tel&&('Tél. : '+c.tel),c.notes].filter(Boolean).join('\n');
-  let u='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Chantier – '+(c.nom||c.client||''))+'&dates='+ymd(first)+'/'+ymd(next)+'&details='+encodeURIComponent(details)+'&location='+encodeURIComponent(c.adresse||'');
-  if(end>first)u+='&recur='+encodeURIComponent('RRULE:FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR;UNTIL='+ymd(end));
-  window.open(u,'_blank','noopener');
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Chantier – '+(c.nom||c.client||''))+'&dates='+ymd(w.a)+'/'+ymd(nx.toISOString().slice(0,10))+'&details='+encodeURIComponent(details)+'&location='+encodeURIComponent(c.adresse||'');
+}
+function agenda(c){
+  const W=semaines(c);
+  if(W.length===1){window.open(agendaUrl(c,W[0]),'_blank','noopener');return}
+  const box=document.getElementById('agendaWeeks');if(!box)return;
+  box.hidden=!box.hidden;
+  box.innerHTML=`<p style="margin:0 0 8px;font-size:14px;color:var(--mute)">Ton chantier passe sur ${W.length} semaines. Ajoute chaque semaine (sans le week-end) :</p>`+
+    W.map((w,i)=>`<a class="btn ghost full wk" href="${esc(agendaUrl(c,w))}" target="_blank" rel="noopener" style="margin-bottom:6px;justify-content:space-between"><span>Semaine ${i+1} : ${esc(dlong(w.a))}${w.a!==w.b?' → '+esc(dlong(w.b)):''}</span><span aria-hidden="true">＋</span></a>`).join('');
 }
 
 /* ---------- lien avec l'appli Camion ---------- */
