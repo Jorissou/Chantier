@@ -302,7 +302,7 @@ $('back').onclick=()=>go(null);
 document.addEventListener('keydown',e=>{
   const el=e.target;
   if(e.key!=='Enter'||!el||el.tagName!=='INPUT')return;
-  const d=el.dataset,grp=d.pt?'[data-pt]':(d.ff?'[data-ff$="|qte"],[data-ff$="|teinte"],[data-ff$="|nom"]':(d.rgm?'[data-rgm]':null));
+  const d=el.dataset,grp=d.pt?'[data-pt]':(d.ff?'[data-ff$="|qte"],[data-ff$="|teinte"],[data-ff$="|nom"]':(d.mf?'[data-mf]':(d.rgm?'[data-rgm]':null)));
   if(!grp)return;
   e.preventDefault();
   try{flushP()}catch(_){}
@@ -425,7 +425,27 @@ const litresOf=f=>{const q=num(f.qte),u=f.unite||'';if(u==='L')return 0;const m=
 // anciens « matériel à prévoir » : ils deviennent des fournitures
 const fourn=c=>Array.isArray(c.fournitures)?c.fournitures:(c.materiel||[]).map(m=>({id:m.id,nom:m.nom,qte:'',unite:'',ok:false,sent:!!m.sent}));
 const ensureF=c=>{if(!Array.isArray(c.fournitures)){c.fournitures=fourn(c);delete c.materiel}return c.fournitures};
-let editQF=false,msgOpen=false;
+let editQF=false,msgOpen=false,editQM=false;
+const outils=c=>Array.isArray(c.outils)?c.outils:[];
+const ensureO=c=>{if(!Array.isArray(c.outils))c.outils=[];return c.outils};
+function materielSection(c){
+  const M=outils(c),QM=reglages().matRapides||[],reste=M.filter(m=>!m.ok).length;
+  return `<h2><span>Matériel</span><span>${M.length?(reste?reste+' à charger':'Tout est chargé ✓'):''}</span></h2>
+  ${M.length?`<div class="card"><ul class="four">${M.map(m=>`<li class="${m.ok?'ok':''}">
+    <button class="chk" data-mok="${esc(m.id)}" aria-pressed="${!!m.ok}" aria-label="${m.ok?'Pas encore chargé':'Chargé'} : ${esc(m.nom)}">${m.ok?'✓':''}</button>
+    <input class="in fn" data-mf="${esc(m.id)}|nom" value="${esc(m.nom)}" aria-label="Matériel">
+    <button class="x" data-delo="${esc(m.id)}" aria-label="Retirer ${esc(m.nom)}">×</button>
+    <div class="qu"><span>Qté</span><input class="in fq" data-mf="${esc(m.id)}|qte" value="${esc(String(m.qte??''))}" inputmode="decimal" placeholder="1" aria-label="Quantité"></div></li>`).join('')}</ul></div>`
+  :'<div class="empty" style="margin-bottom:10px">Ce que tu emmènes et ramènes : plancher Mac, escabeau, échafaudage…</div>'}
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:13px;font-weight:600;color:var(--mute)">Ajout rapide</span><button class="btn ghost sm" id="editQM">${editQM?'Terminé':'✎ Modifier'}</button></div>
+    ${editQM?`<ul class="lines" style="margin-bottom:8px">${QM.map((n,i)=>`<li><span class="n">${esc(n)}</span><button class="x" data-delqm="${i}" aria-label="Retirer le bouton ${esc(n)}">×</button></li>`).join('')||'<li><span class="n" style="color:var(--mute)">Aucun bouton</span></li>'}</ul>
+    <form id="addQM" class="withbtn" style="margin-bottom:14px"><input class="in" id="qmNom" placeholder="Nouveau bouton (pour tous tes chantiers)" autocomplete="off" aria-label="Nouveau bouton matériel"><button class="btn">Ajouter</button></form>`
+    :`<div class="row" style="margin-bottom:12px">${QM.map(n=>`<button class="btn soft sm" data-qm="${esc(n)}">+ ${esc(n)}</button>`).join('')||'<span style="font-size:13px;color:var(--mute)">Appuie sur « Modifier » pour créer tes boutons.</span>'}</div>`}
+    <span style="display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px">Juste pour ce chantier</span>
+    <form id="addO" class="withbtn"><input class="in" id="oNom" placeholder="Autre matériel" autocomplete="off" aria-label="Nouveau matériel"><button class="btn">Ajouter</button></form>
+  </div>`;
+}
 function fournMsg(c){
   const L=fourn(c).filter(f=>(f.nom||'').trim()).map(f=>{
     const q=num(f.qte),u=f.unite||'';
@@ -459,6 +479,8 @@ function fournituresView(c){
     <span style="display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px">Juste pour ce chantier</span>
     <form id="addF" class="withbtn"><input class="in" id="fNom" placeholder="Autre fourniture" autocomplete="off" aria-label="Nouvelle fourniture"><button class="btn">Ajouter</button></form>
   </div>
+  ${materielSection(c)}
+  <h2>Commande</h2>
   ${F.length?`<button class="btn full" id="msgF" style="margin:4px 0 10px">${msgOpen?'Fermer le message':'✉ Créer le message de commande'}</button>
   ${msgOpen?`<div class="card"><textarea class="in" id="msgTxt" rows="${Math.min(14,F.length+5)}" aria-label="Message" style="width:100%;resize:vertical;font-size:15px">${esc(fournMsg(c))}</textarea>
     <div class="row" style="margin-top:8px"><button class="btn" id="msgShare">Envoyer…</button><button class="btn ghost" id="msgCopy">Copier</button></div>
@@ -483,6 +505,7 @@ const REG_ID='_reglages';
 const DEF_REG={taux:33,
   unites:[{id:'u_p2',nom:'Porte 2 faces (même couleur)',min:45},{id:'u_p1',nom:'Porte 1 face',min:''},{id:'u_p2c',nom:'Porte 2 faces (1 couleur par face)',min:''}],
   fournRapides:['Halomat','Halovelours','Impression','Héliolac'],
+  matRapides:['Plancher Mac','Escabeau','Échafaudage','Ponceuse','Aspirateur'],
   taches:['Impression','Rebouchage','Ponçage','1re couche','2e couche','Révision','Pose de toile','Joint acrylique','Bâchage','Tapisserie']};
 function reglages(){const r=get(REG_ID);return r?{...DEF_REG,...r}:JSON.parse(JSON.stringify(DEF_REG))}
 function saveReg(fn,silent){const r=reglages();fn(r);put(REG_ID,r,silent)}
@@ -618,6 +641,11 @@ $('view').addEventListener('click',async e=>{
   if(d.qf){addF(id,d.qf);return}
   if(d.ftm){const [fid,m]=d.ftm.split('|');patch(id,c=>{const f=ensureF(c).find(x=>x.id===fid);if(f){f.teinteMode=m;if(m==='blanc')f.teinte='Blanc';else if(/^blanc$/i.test(f.teinte||''))f.teinte=''}});if(m==='teinte')setTimeout(()=>{const i=document.querySelector('[data-ff="'+fid+'|teinte"]');if(i)i.focus()},40);return}
   if(b.id==='editQF'){editQF=!editQF;render();return}
+  if(b.id==='editQM'){editQM=!editQM;render();return}
+  if(b.hasAttribute('data-delqm')){const i=+d.delqm;saveReg(r=>{r.matRapides=(r.matRapides||[]).filter((_,k)=>k!==i)});return}
+  if(d.qm){addO(id,d.qm);return}
+  if(d.mok){patch(id,c=>{const m=ensureO(c).find(x=>x.id===d.mok);if(m)m.ok=!m.ok});return}
+  if(d.delo){patch(id,c=>{c.outils=ensureO(c).filter(x=>x.id!==d.delo)});return}
   if(b.id==='msgF'){msgOpen=!msgOpen;render();if(msgOpen)setTimeout(()=>{const t=$('msgTxt');if(t)t.scrollIntoView({block:'center',behavior:'smooth'})},50);return}
   if(b.id==='msgShare'||b.id==='msgCopy'){const t=$('msgTxt').value;
     if(b.id==='msgShare'&&navigator.share){try{await navigator.share({text:t})}catch(e){}return}
@@ -647,6 +675,7 @@ function priceSave(el){
   const id=route().id,d=el.dataset,v=el.value;
   if(d.pt){const [pid,key]=d.pt.split('|');patch(id,c=>{const po=findPo(c,pid);if(!po)return;if(key.startsWith('t:')){(po.temps=po.temps||{})[key.slice(2)]=v}else{const x=(po.extra||[]).find(x=>'x:'+x.id===key);if(x)x.h=v}},true)}
   else if(d.pop){const [pid,f]=d.pop.split('|');patch(id,c=>{const po=findPo(c,pid);if(po)po[f]=v},true)}
+  else if(d.mf){const [oid,k]=d.mf.split('|');patch(id,c=>{const m=ensureO(c).find(x=>x.id===oid);if(m)m[k]=v},true)}
   else if(d.ff){const [fid,k]=d.ff.split('|');patch(id,c=>{const f=ensureF(c).find(x=>x.id===fid);if(f)f[k]=v},true)}
   else if(d.pon){patch(id,c=>{const po=findPo(c,d.pon);if(po)po.nom=v},true)}
   else if(d.rg){saveReg(r=>{r.taux=num(v)||0},true)}
@@ -655,13 +684,15 @@ function priceSave(el){
 }
 const pendP=new Set();let pT=null;
 const flushP=()=>{clearTimeout(pT);pendP.forEach(el=>priceSave(el));pendP.clear()};
-$('view').addEventListener('input',e=>{const t=e.target.dataset;if(t.pt||t.pon||t.pop||t.ff||t.rg||t.rgn||t.rgm){pendP.add(e.target);clearTimeout(pT);pT=setTimeout(flushP,300)}});
-$('view').addEventListener('change',e=>{const t=e.target.dataset;if(t.pt||t.rg||t.ff){flushP()}if(t.pop){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}if(t.pon){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}if(t.rgm||t.rgn){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}});
+$('view').addEventListener('input',e=>{const t=e.target.dataset;if(t.pt||t.pon||t.pop||t.ff||t.mf||t.rg||t.rgn||t.rgm){pendP.add(e.target);clearTimeout(pT);pT=setTimeout(flushP,300)}});
+$('view').addEventListener('change',e=>{const t=e.target.dataset;if(t.pt||t.rg||t.ff||t.mf){flushP()}if(t.pop){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}if(t.pon){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}if(t.rgm||t.rgn){flushP();setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}});
 $('view').addEventListener('input',e=>{if(e.target.dataset.f){const el=e.target;clearTimeout(saveT);saveT=setTimeout(()=>fieldSave(el),350)}});
 $('view').addEventListener('change',e=>{if(e.target.dataset.f){clearTimeout(saveT);fieldSave(e.target);if(['tel','adresse','debut'].includes(e.target.dataset.f))setTimeout(()=>{if(!document.activeElement||!document.activeElement.closest('#view'))render()},0)}});
 $('view').addEventListener('toggle',e=>{const p=e.target;if(p.dataset&&p.dataset.po&&p.tagName==='DETAILS'){p.open?openPo.add(p.dataset.po):openPo.delete(p.dataset.po)}},true);
 $('view').addEventListener('submit',e=>{
   e.preventDefault();const id=route().id,f=e.target;
+  if(f.id==='addQM'){const n=$('qmNom').value.trim();if(!n)return;saveReg(r=>{const L=r.matRapides||[];if(!L.some(x=>x.toLowerCase()===n.toLowerCase()))L.push(n);r.matRapides=L});setTimeout(()=>$('qmNom')&&$('qmNom').focus(),30);return}
+  if(f.id==='addO'){const n=$('oNom').value.trim();if(!n)return;addO(id,n);setTimeout(()=>$('oNom')&&$('oNom').focus(),30);return}
   if(f.id==='addQF'){const n=$('qfNom').value.trim();if(!n)return;saveReg(r=>{const L=r.fournRapides||[];if(!L.some(x=>x.toLowerCase()===n.toLowerCase()))L.push(n);r.fournRapides=L});setTimeout(()=>$('qfNom')&&$('qfNom').focus(),30);return}
   if(f.id==='addF'){const n=$('fNom').value.trim();if(!n)return;addF(id,n);setTimeout(()=>$('fNom')&&$('fNom').focus(),30)}
   else if(f.classList.contains('addX')){const n=f.querySelector('input').value.trim(),pid=f.dataset.po;if(!n)return;openPo.add(pid);patch(id,c=>{const po=findPo(c,pid);if(po)(po.extra=po.extra||[]).push({id:uid('x'),nom:n,h:''})})}
@@ -699,6 +730,7 @@ function agenda(c){
 }
 
 /* ---------- lien avec l'appli Camion ---------- */
+function addO(id,nom){patch(id,c=>{ensureO(c).push({id:uid('o'),nom,qte:1,ok:false})})}
 function addF(id,nom){const fid=uid('f');patch(id,c=>{ensureF(c).push({id:fid,nom,teinte:sansTeinte(nom)?'':'Blanc',teinteMode:'blanc',qte:'',unite:(condOf(nom)||[''])[0],ok:false})});setTimeout(()=>{const q=document.querySelector('[data-ff="'+fid+'|qte"]');if(q)q.focus()},40)}
 async function toCamion(id,btn){
   const c=get(id),todo=fourn(c).filter(m=>!m.ok&&!m.sent);if(!todo.length)return;
