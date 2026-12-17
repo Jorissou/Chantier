@@ -508,12 +508,13 @@ const REG_ID='_reglages';
 const DEF_REG={taux:33,
   unites:[{id:'u_p2',nom:'Porte 2 faces (même couleur)',min:45},{id:'u_p1',nom:'Porte 1 face',min:''},{id:'u_p2c',nom:'Porte 2 faces (1 couleur par face)',min:''}],
   fournRapides:['Halomat','Halovelours','Impression','Héliolac','Rouleau + brosse','Fût vide','Joint acrylique','Papier à poncer','Disque girafe','Bâche','Bande cache rose','Bande cache jaune'],qf2:true,
-  matRapides:['Plancher Mac','Escabeau','Échafaudage','Ponceuse','Aspirateur'],
+  matRapides:['Plancher Mac','Escabeau','Échafaudage','Ponceuse','Aspirateur','Laser'],qm2:true,
   taches:['Impression','Rebouchage','Ponçage','1re couche','2e couche','Révision','Pose de toile','Joint acrylique','Bâchage','Tapisserie']};
 const QF_AJOUT2=['Rouleau + brosse','Fût vide','Joint acrylique','Papier à poncer','Disque girafe','Bâche','Bande cache rose','Bande cache jaune'];
 function reglages(){const r=get(REG_ID);if(!r)return JSON.parse(JSON.stringify(DEF_REG));
   const R={...DEF_REG,...r};
   if(!R.qf2){const L=[...(R.fournRapides||[])];QF_AJOUT2.forEach(n=>{if(!L.some(x=>x.toLowerCase()===n.toLowerCase()))L.push(n)});R.fournRapides=L;R.qf2=true}
+  if(!R.qm2){const L=[...(R.matRapides||[])];if(!L.some(x=>/^laser$/i.test(x)))L.push('Laser');R.matRapides=L;R.qm2=true}
   return R}
 function saveReg(fn,silent){const r=reglages();fn(r);put(REG_ID,r,silent)}
 // anciens chantiers : l'ancien calcul unique devient un poste « Général »
