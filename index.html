@@ -164,6 +164,9 @@ h2{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
 .four li.ok .fn{text-decoration:line-through;color:var(--mute)}
 .chk{flex:none;width:30px;height:30px;border-radius:9px;border:2px solid var(--line);background:var(--card);color:#fff;font-weight:800;font-size:15px;line-height:1}
 .chk[aria-pressed=true]{background:var(--grn);border-color:var(--grn)}
+.chip{border:0;border-radius:999px;background:var(--accbg);color:var(--acc);font-weight:600;font-size:12.5px;padding:0 10px;min-height:30px;white-space:nowrap}
+.chip:active{transform:scale(.96)}
+.row:has(>.chip){gap:5px}
 .step{display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:12px;padding:3px}
 .step span{min-width:84px;text-align:center;font-size:14px}
 .sb{border:0;background:var(--card);width:40px;height:38px;border-radius:10px;font-size:20px;font-weight:700;color:var(--acc);box-shadow:0 1px 2px rgba(0,0,0,.06)}
@@ -441,7 +444,7 @@ function materielSection(c){
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:13px;font-weight:600;color:var(--mute)">Ajout rapide</span><button class="btn ghost sm" id="editQM">${editQM?'Terminé':'✎ Modifier'}</button></div>
     ${editQM?`<ul class="lines" style="margin-bottom:8px">${QM.map((n,i)=>`<li><span class="n">${esc(n)}</span><button class="x" data-delqm="${i}" aria-label="Retirer le bouton ${esc(n)}">×</button></li>`).join('')||'<li><span class="n" style="color:var(--mute)">Aucun bouton</span></li>'}</ul>
     <form id="addQM" class="withbtn" style="margin-bottom:14px"><input class="in" id="qmNom" placeholder="Nouveau bouton (pour tous tes chantiers)" autocomplete="off" aria-label="Nouveau bouton matériel"><button class="btn">Ajouter</button></form>`
-    :`<div class="row" style="margin-bottom:12px">${QM.map(n=>`<button class="btn soft sm" data-qm="${esc(n)}">+ ${esc(n)}</button>`).join('')||'<span style="font-size:13px;color:var(--mute)">Appuie sur « Modifier » pour créer tes boutons.</span>'}</div>`}
+    :`<div class="row" style="margin-bottom:12px">${QM.map(n=>`<button class="chip" data-qm="${esc(n)}">+ ${esc(n)}</button>`).join('')||'<span style="font-size:13px;color:var(--mute)">Appuie sur « Modifier » pour créer tes boutons.</span>'}</div>`}
     <span style="display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px">Juste pour ce chantier</span>
     <form id="addO" class="withbtn"><input class="in" id="oNom" placeholder="Autre matériel" autocomplete="off" aria-label="Nouveau matériel"><button class="btn">Ajouter</button></form>
   </div>`;
@@ -475,7 +478,7 @@ function fournituresView(c){
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:13px;font-weight:600;color:var(--mute)">Ajout rapide</span><button class="btn ghost sm" id="editQF">${editQF?'Terminé':'✎ Modifier'}</button></div>
     ${editQF?`<ul class="lines" style="margin-bottom:8px">${QF.map((n,i)=>`<li><span class="n">${esc(n)}</span><button class="x" data-delqf="${i}" aria-label="Retirer le bouton ${esc(n)}">×</button></li>`).join('')||'<li><span class="n" style="color:var(--mute)">Aucun bouton</span></li>'}</ul>
     <form id="addQF" class="withbtn" style="margin-bottom:14px"><input class="in" id="qfNom" placeholder="Nouveau bouton (pour tous tes chantiers)" autocomplete="off" aria-label="Nouveau bouton rapide"><button class="btn">Ajouter</button></form>`
-    :`<div class="row" style="margin-bottom:12px">${QF.map(n=>`<button class="btn soft sm" data-qf="${esc(n)}">+ ${esc(n)}</button>`).join('')||'<span style="font-size:13px;color:var(--mute)">Appuie sur « Modifier » pour créer tes boutons.</span>'}</div>`}
+    :`<div class="row" style="margin-bottom:12px">${QF.map(n=>`<button class="chip" data-qf="${esc(n)}">+ ${esc(n)}</button>`).join('')||'<span style="font-size:13px;color:var(--mute)">Appuie sur « Modifier » pour créer tes boutons.</span>'}</div>`}
     <span style="display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px">Juste pour ce chantier</span>
     <form id="addF" class="withbtn"><input class="in" id="fNom" placeholder="Autre fourniture" autocomplete="off" aria-label="Nouvelle fourniture"><button class="btn">Ajouter</button></form>
   </div>
@@ -504,10 +507,14 @@ function refreshCalc(){
 const REG_ID='_reglages';
 const DEF_REG={taux:33,
   unites:[{id:'u_p2',nom:'Porte 2 faces (même couleur)',min:45},{id:'u_p1',nom:'Porte 1 face',min:''},{id:'u_p2c',nom:'Porte 2 faces (1 couleur par face)',min:''}],
-  fournRapides:['Halomat','Halovelours','Impression','Héliolac'],
+  fournRapides:['Halomat','Halovelours','Impression','Héliolac','Rouleau + brosse','Fût vide','Joint acrylique','Papier à poncer','Disque girafe','Bâche','Bande cache rose','Bande cache jaune'],qf2:true,
   matRapides:['Plancher Mac','Escabeau','Échafaudage','Ponceuse','Aspirateur'],
   taches:['Impression','Rebouchage','Ponçage','1re couche','2e couche','Révision','Pose de toile','Joint acrylique','Bâchage','Tapisserie']};
-function reglages(){const r=get(REG_ID);return r?{...DEF_REG,...r}:JSON.parse(JSON.stringify(DEF_REG))}
+const QF_AJOUT2=['Rouleau + brosse','Fût vide','Joint acrylique','Papier à poncer','Disque girafe','Bâche','Bande cache rose','Bande cache jaune'];
+function reglages(){const r=get(REG_ID);if(!r)return JSON.parse(JSON.stringify(DEF_REG));
+  const R={...DEF_REG,...r};
+  if(!R.qf2){const L=[...(R.fournRapides||[])];QF_AJOUT2.forEach(n=>{if(!L.some(x=>x.toLowerCase()===n.toLowerCase()))L.push(n)});R.fournRapides=L;R.qf2=true}
+  return R}
 function saveReg(fn,silent){const r=reglages();fn(r);put(REG_ID,r,silent)}
 // anciens chantiers : l'ancien calcul unique devient un poste « Général »
 function postes(c){
